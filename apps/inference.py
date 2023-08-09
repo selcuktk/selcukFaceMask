@@ -5,6 +5,7 @@ import requests
 import cv2
 import numpy as np
 import json
+
 from sdks.novavision.src.media.image import Image as image
 
 from sdks.novavision.src.base.model import Image, ImageList, Request
@@ -15,7 +16,6 @@ from capsules.capsule.src.models.PackageModel import PackageModel,PackageExecuto
 
 
 ENDPOINT_URL = "http://127.0.0.1:8000/api"
-
 
 def inference():
     config = Config.from_json(CFG)
