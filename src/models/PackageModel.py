@@ -32,7 +32,7 @@ class OutputHint(Param):
 class ConfigDrawBBoxTrue(Param):
     name: Literal["True"] = "True"
     value: Literal[True] = True
-    type: Literal["string"] = "string"
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
     class Config:
@@ -42,7 +42,7 @@ class ConfigDrawBBoxTrue(Param):
 class ConfigDrawBBoxFalse(Param):
     name: Literal["False"] = "False"
     value: Literal[False] = False
-    type: Literal["string"] = "string"
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
     class Config:
@@ -156,7 +156,7 @@ class ConfigIOUThreshold(Param):
 class ConfigDnnTrue(Param):
     name: Literal["True"] = "True"
     value: Literal[True] = True
-    type: Literal["string"] = "string"
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
     class Config:
@@ -166,7 +166,7 @@ class ConfigDnnTrue(Param):
 class ConfigDnnFalse(Param):
     name: Literal["False"] = "False"
     value: Literal[False] = False
-    type: Literal["string"] = "string"
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
     class Config:
@@ -186,7 +186,7 @@ class ConfigDnn(Param):
 class ConfigHalfTrue(Param):
     name: Literal["True"] = "True"
     value: Literal[True] = True
-    type: Literal["string"] = "string"
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
     class Config:
@@ -196,7 +196,7 @@ class ConfigHalfTrue(Param):
 class ConfigHalfFalse(Param):
     name: Literal["False"] = "False"
     value: Literal[False] = False
-    type: Literal["string"] = "string"
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
     class Config:
