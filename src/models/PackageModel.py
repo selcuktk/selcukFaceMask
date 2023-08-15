@@ -59,16 +59,6 @@ class ConfigDrawBBox(Param):
         title="DrawBBox"
 
 
-class ConfigWeightsYoloV5m(Param):
-    name: Literal["YoloV5m"] = "YoloV5m"
-    value: Literal["yolo_v5_faceMask.pt"]= "yolo_v5_faceMask.pt"
-    type: Literal["string"] = "string"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title="yolo_v5_faceMask.pt"
-
-
 class ConfigFaceMaskWeights(Param):
     name: Literal["FaceMaskWeights"] = "FaceMaskWeights"
     value: Literal["yolov5m.pt"]= "yolov5m.pt"
@@ -81,7 +71,7 @@ class ConfigFaceMaskWeights(Param):
 
 class ConfigWeights(Param):
     name: Literal["Weights"] = "Weights"
-    value:Union[ConfigWeightsYoloV5m,ConfigFaceMaskWeights]
+    value:Union[ConfigFaceMaskWeights]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
