@@ -85,23 +85,15 @@ class FaceMaskDetection(Capsule):
                                        'type': 'object',
                                        'field': 'dependentDropdownlist'},
                                    'configClasses': {
-                                       'name': 'Classes',
-                                       'value': {
                                            'name': 'Classes',
-                                           'value': int(self.classes),
+                                           'value': self.classes,
                                            'type': 'object',
-                                           'field': 'option'},
-                                       'type': 'object',
-                                       'field': 'dropdownlist'},
+                                           'field': 'dropdownlist'},
                                    'configDrawBBox': {
-                                       'name': 'DrawBBox',
-                                       'value': {
-                                           'name': 'True',
+                                           'name': 'DrawBBox',
                                            'value': self.DrawBBox,
                                            'type': 'object',
-                                           'field': 'option'},
-                                       'type': 'object',
-                                       'field': 'dropdownlist'},
+                                           'field': 'dropdownlist'},
                                    'configConfidentThreshold': {
                                        'name': 'ConfidentThreshold',
                                        'value': self.conf_thres,
@@ -113,23 +105,15 @@ class FaceMaskDetection(Capsule):
                                        'type': 'number',
                                        'field': 'textInput'},
                                    'configDnn': {
-                                       'name': 'Dnn',
-                                       'value': {
-                                           'name': 'True',
+                                           'name': 'Dnn',
                                            'value': self.dnn,
                                            'type': 'object',
-                                           'field': 'option'},
-                                       'type': 'object',
-                                       'field': 'dropdownlist'},
+                                           'field': 'dropdownlist'},
                                    'configHalf': {
-                                       'name': 'Half',
-                                       'value': {
-                                           'name': 'False',
+                                           'name': 'Half',
                                            'value': self.half,
                                            'type': 'object',
-                                           'field': 'option'},
-                                       'type': 'object',
-                                       'field': 'dropdownlist'}}},
+                                           'field': 'dropdownlist'}}},
                            'type': 'Detect',
                            'field': 'executor'},
                        'type': 'executor',
@@ -137,6 +121,7 @@ class FaceMaskDetection(Capsule):
                    'uID': '1331112', 'field': 'executor'}
 
         return Detect(Request(request)).run()
+
 
     def run(self):
         data_imgs = []
