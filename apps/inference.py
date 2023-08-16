@@ -7,8 +7,7 @@ import numpy as np
 import json
 
 from sdks.novavision.src.media.image import Image as image
-from sdks.novavision.src.base.model import Image, ImageList, Request
-from capsules.FaceMaskDetection.src.utils.config import Config
+from sdks.novavision.src.base.model import Image, ImageList
 
 from capsules.FaceMaskDetection.src.models.PackageModel import ConfigClassesAll,InputImage,PackageExecutor,PackageModel,ConfigFaceMaskWeights,ConfigWeights,ConfigClasses,ConfigDrawBBoxTrue,ConfigDrawBBox,ConfigConfidentThreshold,ConfigIOUThreshold,ConfigDnnFalse,ConfigDnn,ConfigDnnTrue,ConfigHalfFalse,ConfigHalf,FaceMaskConfigs,FaceMaskInputs,FaceMaskRequest,FaceMaskExecutor
 
