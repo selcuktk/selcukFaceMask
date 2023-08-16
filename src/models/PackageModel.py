@@ -81,8 +81,8 @@ class ConfigWeights(Param):
 
 class ConfigClasses2(Param):
     name: Literal["2"] = "2"
-    value: Literal[2] = 2
-    type: Literal["number"] = "number"
+    value: Literal["2"] = "2"
+    type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
     class Config:
@@ -91,8 +91,8 @@ class ConfigClasses2(Param):
 
 class ConfigClasses1(Param):
     name: Literal["1"] = "1"
-    value: Literal[1] = 1
-    type: Literal["number"] = "number"
+    value: Literal["1"] = "1"
+    type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
     class Config:
@@ -100,8 +100,8 @@ class ConfigClasses1(Param):
 
 class ConfigClasses0(Param):
     name: Literal["0"] = "0"
-    value: Literal[0] = 0
-    type: Literal["number"] = "number"
+    value: Literal["0"] = "0"
+    type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
     class Config:
@@ -110,8 +110,8 @@ class ConfigClasses0(Param):
 
 class ConfigClassesAll(Param):
     name: Literal["-1"] = "-1"
-    value: Literal[-1] = -1
-    type: Literal["number"] = "number"
+    value: Literal["-1"] = "-1"
+    type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
     class Config:
