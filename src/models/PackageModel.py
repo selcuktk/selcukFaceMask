@@ -1,6 +1,6 @@
 from pydantic import Field, validator
 from typing import List, Optional, Union, Any, Dict,Literal
-from sdks.novavision.src.base.model import HintModel, Package, Executor, ImageList, Param, Inputs, Configs, Outputs, Response, Request
+from sdks.novavision.src.base.model import Detection, Package, Executor, ImageList, Param, Inputs, Configs, Outputs, Response, Request
 
 
 class InputImage(Param):
@@ -17,15 +17,15 @@ class OutputImage(Param):
     field: Literal["img"] = "img"
 
 
-class HintList(Param):
-    value: list
+class Detections(Param):
+    value: List[Detection]
     imgUID: str
 
 
-class OutputHint(Param):
-    name: Literal["OutputHint"] = "OutputHint"
-    value: List[HintList]
-    type: Literal["HintList"] = "HintList"
+class OutputDetection(Param):
+    name: Literal["OutputDetection"] = "OutputDetection"
+    value: List[Detections]
+    type: Literal["Detections"] = "Detections"
     field: Literal["data"] = "data"
 
 
@@ -107,21 +107,11 @@ class ConfigClasses0(Param):
     class Config:
         title = "proper_mask"
 
-
-class ConfigClassesAll(Param):
-    name: Literal["-1"] = "-1"
-    value: Literal["-1"] = "-1"
-    type: Literal["string"] = "string"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "All"
-
 class ConfigClasses(Param):
     name: Literal["Classes"] = "Classes"
-    value: Union[ConfigClasses0, ConfigClasses1,ConfigClasses2,ConfigClassesAll]
+    value: List[Union[ConfigClasses0, ConfigClasses1,ConfigClasses2]]
     type: Literal["object"] = "object"
-    field: Literal["dropdownlist"] = "dropdownlist"
+    field: Literal["selectBox"] = "selectBox"
 
     class Config:
         title = "Classes"
@@ -235,7 +225,7 @@ class FaceMaskConfigs(Configs):
 
 class FaceMaskOutputs(Outputs):
     OutputImage: OutputImage
-    OutputHint: OutputHint
+    OutputDetection: OutputDetection
     type: Literal["object"] = "object"
     field: Literal["output"] = "output"
 

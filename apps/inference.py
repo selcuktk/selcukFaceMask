@@ -9,7 +9,7 @@ import json
 from sdks.novavision.src.media.image import Image as image
 from sdks.novavision.src.base.model import Image, ImageList
 
-from capsules.FaceMaskDetection.src.models.PackageModel import ConfigClassesAll,InputImage,PackageExecutor,PackageModel,ConfigFaceMaskWeights,ConfigWeights,ConfigClasses,ConfigDrawBBoxTrue,ConfigDrawBBox,ConfigConfidentThreshold,ConfigIOUThreshold,ConfigDnnFalse,ConfigDnn,ConfigDnnTrue,ConfigHalfFalse,ConfigHalf,FaceMaskConfigs,FaceMaskInputs,FaceMaskRequest,FaceMaskExecutor
+from capsules.FaceMaskDetection.src.models.PackageModel import ConfigClasses0,ConfigClasses1,ConfigClasses2,InputImage,PackageExecutor,PackageModel,ConfigFaceMaskWeights,ConfigWeights,ConfigClasses,ConfigDrawBBoxTrue,ConfigDrawBBox,ConfigConfidentThreshold,ConfigIOUThreshold,ConfigDnnFalse,ConfigDnn,ConfigDnnTrue,ConfigHalfFalse,ConfigHalf,FaceMaskConfigs,FaceMaskInputs,FaceMaskRequest,FaceMaskExecutor
 
 
 ENDPOINT_URL = "http://127.0.0.1:8000/api"
@@ -19,8 +19,10 @@ def inference():
     image_data = Image(name="image", uID="21212", mime_type="image/jpg", encoding="base64", value=image.encode64(np.asarray(cv2.imread('/opt/project/capsules/FaceMaskDetection/resources/mask8.jpg')).astype(np.float32), 'image/jpg'), type="imageList", field="img")
     param_weights = ConfigFaceMaskWeights(value="yolov5m.pt")
     configWeights = ConfigWeights(value=param_weights)
-    cAll = ConfigClassesAll()
-    configClasses = ConfigClasses(value=cAll)
+    c0=ConfigClasses0(value="0")
+    c1=ConfigClasses1(value="1")
+    c2=ConfigClasses2(value="2")
+    configClasses = ConfigClasses(value=[c0,c1,c2])
     param_ConfigDrawBBox = ConfigDrawBBoxTrue(value=True)
     configDrawBBox = ConfigDrawBBox(value=param_ConfigDrawBBox)
     configConfidentThreshold = ConfigConfidentThreshold(value=0.25)

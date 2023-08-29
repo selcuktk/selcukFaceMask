@@ -14,7 +14,7 @@ from sdks.novavision.src.base.capsule import Capsule
 from capsules.YoloV5.src.executors.Detect import Detect
 from sdks.novavision.src.base.request import Request
 from sdks.novavision.src.base.model import ImageList
-from capsules.FaceMaskDetection.src.models.PackageModel import PackageExecutor, PackageModel, OutputImage, OutputHint,FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse, HintList
+from capsules.FaceMaskDetection.src.models.PackageModel import PackageExecutor, PackageModel, OutputImage, OutputDetection,FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse, Detections
 
 
 
@@ -24,7 +24,7 @@ class FaceMaskDetection(Capsule):
         super().__init__(request)
         self.request.model = PackageModel(**(self.request.data))
         self.weights = "/opt/project/capsules/FaceMaskDetection/src/weights/" + self.request.get_param("Weights")
-        self.classes = self.request.get_object("Classes")
+        self.classes = self.request.get_param("Classes")
         self.DrawBBox = self.request.get_object("DrawBBox")
         self.conf_thres = self.request.get_param("ConfidentThreshold")
         self.iou_threes = self.request.get_param("IOUThreshold")
@@ -88,7 +88,7 @@ class FaceMaskDetection(Capsule):
                                            'name': 'Classes',
                                            'value': self.classes,
                                            'type': 'object',
-                                           'field': 'dropdownlist'},
+                                           'field': 'selectBox'},
                                    'configDrawBBox': {
                                            'name': 'DrawBBox',
                                            'value': self.DrawBBox,
@@ -131,16 +131,16 @@ class FaceMaskDetection(Capsule):
 
             #image bilgisinin alınması(name,value,type,field,uID,mime_type,encoding)
             image_value = (output['executor']['value']['value']['outputs']['OutputImage']['value']['value'][0]['value'])
-            hint_value = (output['executor']['value']['value']['outputs']['OutputHint']['value'][0]['value'])
-            hintList = HintList(name="HintList", value=hint_value, type="HintModel", field="data", imgUID=img.uID)
+            detect_value = (output['executor']['value']['value']['outputs']['OutputDetection']['value'][0]['value'])
+            detectList = Detections(name="HintList", value=detect_value, type="HintModel", field="data", imgUID=img.uID)
             data_imgs.append(ImageModel(name=img.name, uID=img.uID, mime_type=img.mime_type, encoding=img.encoding,
                                         value=image_value, type=img.type, field=img.field))
-            data.append(hintList)
+            data.append(detectList)
 
         imageList = ImageList(name="ImageList", value=data_imgs, type="imageList", field="img")
         output_image = OutputImage(value=imageList)
-        outputHint = OutputHint(value=data)
-        faceMaskOutputs = FaceMaskOutputs(OutputImage=output_image, OutputHint=outputHint, name="Outputs",
+        outputHint = OutputDetection(value=data)
+        faceMaskOutputs = FaceMaskOutputs(OutputImage=output_image, OutputDetection=outputHint, name="Outputs",
                                         value="Outputs", type="object", field="output")
         faceMaskResponse = FaceMaskResponse(outputs=faceMaskOutputs)
         faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
