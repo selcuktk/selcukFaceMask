@@ -132,15 +132,15 @@ class FaceMaskDetection(Capsule):
             #image bilgisinin alınması(name,value,type,field,uID,mime_type,encoding)
             image_value = (output['executor']['value']['value']['outputs']['OutputImage']['value']['value'][0]['value'])
             detect_value = (output['executor']['value']['value']['outputs']['OutputDetection']['value'][0]['value'])
-            detectList = Detections(name="HintList", value=detect_value, type="HintModel", field="data", imgUID=img.uID)
+            detectList = Detections(name="Detections", value=detect_value, type="Detections", field="data", imgUID=img.uID)
             data_imgs.append(ImageModel(name=img.name, uID=img.uID, mime_type=img.mime_type, encoding=img.encoding,
                                         value=image_value, type=img.type, field=img.field))
             data.append(detectList)
 
         imageList = ImageList(name="ImageList", value=data_imgs, type="imageList", field="img")
         output_image = OutputImage(value=imageList)
-        outputHint = OutputDetection(value=data)
-        faceMaskOutputs = FaceMaskOutputs(OutputImage=output_image, OutputDetection=outputHint, name="Outputs",
+        outputDetection = OutputDetection(value=data)
+        faceMaskOutputs = FaceMaskOutputs(OutputImage=output_image, OutputDetection=outputDetection, name="Outputs",
                                         value="Outputs", type="object", field="output")
         faceMaskResponse = FaceMaskResponse(outputs=faceMaskOutputs)
         faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
