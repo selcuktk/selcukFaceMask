@@ -1,35 +1,32 @@
 from pydantic import Field, validator
 from typing import List, Optional, Union, Any, Dict,Literal
-from sdks.novavision.src.base.model import Detection, Package, Executor, ImageList, Param, Inputs, Configs, Outputs, Response, Request
+from sdks.novavision.src.base.model import Detection, Package, Images, Param, Inputs, Configs, Outputs, Response, Request, Output, Input, Config, Detections
 
 
-class InputImage(Param):
-    name: Literal["InputImage"] = "InputImage"
-    value: ImageList
-    type: Literal["imageList"] = "imageList"
-    field: Literal["img"] = "img"
+class InputImage(Input):
+    name: Literal["inputImage"] = "inputImage"
+    value: Images
+    type: Literal["Images"] = "Images"
 
 
-class OutputImage(Param):
-    name: Literal["OutputImage"] = "OutputImage"
-    value: ImageList
-    type: Literal["imageList"] = "imageList"
-    field: Literal["img"] = "img"
+class OutputImage(Output):
+    name: Literal["outputImage"] = "outputImage"
+    value: Images
+    type: Literal["Images"] = "Images"
 
 
-class Detections(Param):
+class Detections(Detections):
     value: List[Detection]
     imgUID: str
 
 
-class OutputDetection(Param):
-    name: Literal["OutputDetection"] = "OutputDetection"
+class OutputDetection(Output):
+    name: Literal["outputDetection"] = "outputDetection"
     value: List[Detections]
     type: Literal["Detections"] = "Detections"
-    field: Literal["data"] = "data"
 
 
-class ConfigDrawBBoxTrue(Param):
+class ConfigDrawBBoxTrue(Config):
     name: Literal["True"] = "True"
     value: Literal[True] = True
     type: Literal["bool"] = "bool"
@@ -39,7 +36,7 @@ class ConfigDrawBBoxTrue(Param):
         title="Enable"
 
 
-class ConfigDrawBBoxFalse(Param):
+class ConfigDrawBBoxFalse(Config):
     name: Literal["False"] = "False"
     value: Literal[False] = False
     type: Literal["bool"] = "bool"
@@ -49,17 +46,17 @@ class ConfigDrawBBoxFalse(Param):
         title="Disable"
 
 
-class ConfigDrawBBox(Param):
+class ConfigDrawBBox(Config):
     name: Literal["DrawBBox"] = "DrawBBox"
     value:Union[ConfigDrawBBoxTrue,ConfigDrawBBoxFalse]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
     class Config:
-        title="DrawBBox"
+        title="Drawing BoundingBox"
 
 
-class ConfigFaceMaskWeights(Param):
+class ConfigFaceMaskWeights(Config):
     name: Literal["FaceMaskWeights"] = "FaceMaskWeights"
     value: Literal["yolov5m.pt"]= "yolov5m.pt"
     type: Literal["string"] = "string"
@@ -69,7 +66,7 @@ class ConfigFaceMaskWeights(Param):
         title="FaceMaskWeights-yolov5m.pt"
 
 
-class ConfigWeights(Param):
+class ConfigWeights(Config):
     name: Literal["Weights"] = "Weights"
     value:Union[ConfigFaceMaskWeights]
     type: Literal["object"] = "object"
@@ -79,7 +76,7 @@ class ConfigWeights(Param):
         title="Weights"
 
 
-class ConfigClasses2(Param):
+class ConfigClasses2(Config):
     name: Literal["2"] = "2"
     value: Literal["2"] = "2"
     type: Literal["string"] = "string"
@@ -89,7 +86,7 @@ class ConfigClasses2(Param):
         title = "improper_mask"
 
 
-class ConfigClasses1(Param):
+class ConfigClasses1(Config):
     name: Literal["1"] = "1"
     value: Literal["1"] = "1"
     type: Literal["string"] = "string"
@@ -98,7 +95,7 @@ class ConfigClasses1(Param):
     class Config:
         title = "no_mask"
 
-class ConfigClasses0(Param):
+class ConfigClasses0(Config):
     name: Literal["0"] = "0"
     value: Literal["0"] = "0"
     type: Literal["string"] = "string"
@@ -107,7 +104,7 @@ class ConfigClasses0(Param):
     class Config:
         title = "proper_mask"
 
-class ConfigClasses(Param):
+class ConfigClasses(Config):
     name: Literal["Classes"] = "Classes"
     value: List[Union[ConfigClasses0, ConfigClasses1,ConfigClasses2]]
     type: Literal["object"] = "object"
@@ -117,7 +114,7 @@ class ConfigClasses(Param):
         title = "Classes"
 
 
-class ConfigConfidentThreshold(Param):
+class ConfigConfidentThreshold(Config):
     """
     (0.0-1.0) Represents the confidence threshold used for faceMask detection.
     """
@@ -130,7 +127,7 @@ class ConfigConfidentThreshold(Param):
         title = "Confident Threshold"
 
 
-class ConfigIOUThreshold(Param):
+class ConfigIOUThreshold(Config):
     """
     (0.0-1.0) Represents the overlap threshold value.
     """
@@ -143,7 +140,7 @@ class ConfigIOUThreshold(Param):
         title = "IOU Threshold"
 
 
-class ConfigDnnTrue(Param):
+class ConfigDnnTrue(Config):
     name: Literal["True"] = "True"
     value: Literal[True] = True
     type: Literal["bool"] = "bool"
@@ -153,7 +150,7 @@ class ConfigDnnTrue(Param):
         title = "Enable"
 
 
-class ConfigDnnFalse(Param):
+class ConfigDnnFalse(Config):
     name: Literal["False"] = "False"
     value: Literal[False] = False
     type: Literal["bool"] = "bool"
@@ -163,7 +160,7 @@ class ConfigDnnFalse(Param):
         title = "Disable"
 
 
-class ConfigDnn(Param):
+class ConfigDnn(Config):
     name: Literal["Dnn"] = "Dnn"
     value:Union[ConfigDnnTrue,ConfigDnnFalse]
     type: Literal["object"] = "object"
@@ -173,7 +170,7 @@ class ConfigDnn(Param):
         title = "Dnn"
 
 
-class ConfigHalfTrue(Param):
+class ConfigHalfTrue(Config):
     name: Literal["True"] = "True"
     value: Literal[True] = True
     type: Literal["bool"] = "bool"
@@ -183,7 +180,7 @@ class ConfigHalfTrue(Param):
         title = "Enable"
 
 
-class ConfigHalfFalse(Param):
+class ConfigHalfFalse(Config):
     name: Literal["False"] = "False"
     value: Literal[False] = False
     type: Literal["bool"] = "bool"
@@ -193,7 +190,7 @@ class ConfigHalfFalse(Param):
         title = "Disable"
 
 
-class ConfigHalf(Param):
+class ConfigHalf(Config):
     name: Literal["Half"] = "Half"
     value:Union[ConfigHalfTrue,ConfigHalfFalse]
     type: Literal["object"] = "object"
@@ -204,10 +201,7 @@ class ConfigHalf(Param):
 
 
 class FaceMaskInputs(Inputs):
-    InputImage: InputImage
-    value: str
-    type: Literal["object"] = "object"
-    field: Literal["input"] = "input"
+    inputImage: InputImage
 
 
 class FaceMaskConfigs(Configs):
@@ -218,16 +212,11 @@ class FaceMaskConfigs(Configs):
     configIOUThreshold: ConfigIOUThreshold
     configDnn: ConfigDnn
     configHalf: ConfigHalf
-    value: str = "Configs"
-    type: Literal["object"] = "object"
-    field: Literal["config"] = "config"
 
 
 class FaceMaskOutputs(Outputs):
-    OutputImage: OutputImage
-    OutputDetection: OutputDetection
-    type: Literal["object"] = "object"
-    field: Literal["output"] = "output"
+    outputImage: OutputImage
+    outputDetection: OutputDetection
 
 
 class FaceMaskRequest(Request):
@@ -243,11 +232,11 @@ class FaceMaskResponse(Response):
     outputs: FaceMaskOutputs
 
 
-class FaceMaskExecutor(Executor):
+class FaceMaskExecutor(Config):
     name: Literal["FaceMask"] = "FaceMask"
     value: Union[FaceMaskRequest, FaceMaskResponse]
-    type: Literal["FaceMask"] = "FaceMask"
-    field: Literal["executor"] = "executor"
+    type: Literal["object"] = "object"
+    field: Literal["option"] = "option"
 
     class Config:
         title = "Face Mask"
@@ -258,10 +247,11 @@ class FaceMaskExecutor(Executor):
         }
 
 
-class PackageExecutor(Executor):
-    name:Literal["executor"] = "executor"
+
+class ConfigExecutor(Config):
+    name: Literal["ConfigExecutor"] = "ConfigExecutor"
     value: Union[FaceMaskExecutor]
-    type:Literal["executor"] = "executor"
+    type: Literal["executor"] = "executor"
     field: Literal["dependentDropdownlist"] = "dependentDropdownlist"
 
     class Config:
@@ -271,14 +261,12 @@ class PackageExecutor(Executor):
         }
 
 
+class PackageConfigs(Configs):
+    executor: ConfigExecutor
+
+
 class PackageModel(Package):
-    type : Literal["capsule"] = "capsule"
+    configs: PackageConfigs
+    type: Literal["capsule"] = "capsule"
     name: Literal["FaceMaskDetection"] = "FaceMaskDetection"
     uID = "1331112"
-    executor: PackageExecutor
-    field: Literal["executor"] = "executor"
-
-    class Config:
-        schema_extra = {
-            "target": "executor"
-        }
