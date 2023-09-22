@@ -13,8 +13,8 @@ from sdks.novavision.src.base.model import Image as ImageModel
 from sdks.novavision.src.base.capsule import Capsule
 from capsules.YoloV5.src.executors.Detect import Detect
 from sdks.novavision.src.base.request import Request
-from sdks.novavision.src.base.model import ImageList
-from capsules.FaceMaskDetection.src.models.PackageModel import PackageExecutor, PackageModel, OutputImage, OutputHint,FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse, HintList
+from sdks.novavision.src.base.model import Images
+from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, ConfigExecutor, PackageModel, OutputImage, OutputDetection,FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse, Detections
 
 
 
@@ -24,13 +24,13 @@ class FaceMaskDetection(Capsule):
         super().__init__(request)
         self.request.model = PackageModel(**(self.request.data))
         self.weights = "/opt/project/capsules/FaceMaskDetection/src/weights/" + self.request.get_param("Weights")
-        self.classes = self.request.get_object("Classes")
+        self.classes = self.request.get_param("Classes")
         self.DrawBBox = self.request.get_object("DrawBBox")
         self.conf_thres = self.request.get_param("ConfidentThreshold")
         self.iou_threes = self.request.get_param("IOUThreshold")
         self.dnn = self.request.get_object("Dnn")
         self.half = self.request.get_object("Half")
-        self.images = self.request.get_param("ImageList")
+        self.images = self.request.get_param("Images")
 
     @staticmethod
     def bootstrap():
@@ -39,86 +39,84 @@ class FaceMaskDetection(Capsule):
 
     def inferYolo(self, image_base64):
         request = {'type': 'capsule',
-                   'name': 'YoloV5',
-                   'executor': {
-                       'name': 'executor',
-                       'value': {
-                           'name': 'Detect',
-                           'value': {'inputs': {
-                               'name': 'Inputs',
-                               'value': 'Inputs',
-                               'type': 'object',
-                               'field': 'input',
-                               'InputImage': {
-                                   'name': 'InputImage',
-                                   'value': {
-                                       'name': 'ImageList',
-                                       'value': [
-                                           {
-                                               'name': 'image',
-                                               'value': image_base64,
-                                               'type': 'imageList',
-                                               'field': 'img',
-                                               'uID': '21212',
-                                               'mime_type': 'image/jpg',
-                                               'encoding': 'base64'}],
-                                       'type': 'imageList',
-                                       'field': 'img'},
-                                   'type': 'imageList',
-                                   'field': 'img'}},
-                               'configs': {
-                                   'name': 'Configs',
-                                   'value': 'Configs',
-                                   'type': 'object',
-                                   'field': 'config',
-                                   'configWeights': {
-                                       'name': 'Weights',
-                                       'value': {
-                                           'name': 'ConfigCustom',
-                                           'value': {
-                                               'name': 'CustomWeight',
-                                               'value': self.weights,
-                                               'type': 'string',
-                                               'field': 'textInput'},
-                                           'type': 'string',
-                                           'field': 'option'},
-                                       'type': 'object',
-                                       'field': 'dependentDropdownlist'},
-                                   'configClasses': {
-                                           'name': 'Classes',
-                                           'value': self.classes,
-                                           'type': 'object',
-                                           'field': 'dropdownlist'},
-                                   'configDrawBBox': {
-                                           'name': 'DrawBBox',
-                                           'value': self.DrawBBox,
-                                           'type': 'object',
-                                           'field': 'dropdownlist'},
-                                   'configConfidentThreshold': {
-                                       'name': 'ConfidentThreshold',
-                                       'value': self.conf_thres,
-                                       'type': 'number',
-                                       'field': 'textInput'},
-                                   'configIOUThreshold': {
-                                       'name': 'IOUThreshold',
-                                       'value': self.iou_threes,
-                                       'type': 'number',
-                                       'field': 'textInput'},
-                                   'configDnn': {
-                                           'name': 'Dnn',
-                                           'value': self.dnn,
-                                           'type': 'object',
-                                           'field': 'dropdownlist'},
-                                   'configHalf': {
-                                           'name': 'Half',
-                                           'value': self.half,
-                                           'type': 'object',
-                                           'field': 'dropdownlist'}}},
-                           'type': 'Detect',
-                           'field': 'executor'},
-                       'type': 'executor',
-                       'field': 'dependentDropdownlist'},
-                   'uID': '1331112', 'field': 'executor'}
+             'name': 'YoloV5',
+             'configs': {
+                 'executor': {
+                     'name': 'ConfigExecutor',
+                     'value': {
+                         'name': 'Detect',
+                         'value': {
+                             'inputs': {
+                                 'inputImage': {
+                                     'name': 'inputImage',
+                                     'value': {
+                                         'name': 'Images',
+                                         'value': [
+                                             {
+                                                 'name': 'image',
+                                                 'value': image_base64,
+                                                 'type': 'Image',
+                                                 'uID': '21212',
+                                                 'mimeType': 'image/jpg',
+                                                 'encoding': 'base64'}
+                                         ],
+                                         'type': 'Images'},
+                                     'type': 'Images'}
+                             },
+                             'configs': {
+                                 'configWeights': {
+                                     'name': 'Weights',
+                                     'value': {
+                                         'name': 'ConfigCustom',
+                                         'value': 'ConfigCustom',
+                                         'type': 'string',
+                                         'field': 'option',
+                                         'customWeight': {
+                                             'name': 'CustomWeight',
+                                             'value': self.weights,
+                                             'type': 'string',
+                                             'field': 'textInput'}},
+                                     'type': 'object',
+                                     'field': 'dependentDropdownlist'
+                                 },
+                                 'configClasses': {
+                                     'name': 'Classes',
+                                     'value': self.classes,
+                                     'type': 'object',
+                                     'field': 'selectBox'
+                                 },
+                                 'configDrawBBox': {
+                                     'name': 'DrawBBox',
+                                     'value': self.DrawBBox,
+                                     'type': 'object',
+                                     'field': 'dropdownlist'
+                                 },
+                                 'configConfidentThreshold': {
+                                     'name': 'ConfidentThreshold',
+                                     'value': self.conf_thres,
+                                     'type': 'number',
+                                     'field': 'textInput'
+                                 },
+                                 'configIOUThreshold': {
+                                     'name': 'IOUThreshold',
+                                     'value': self.iou_threes,
+                                     'type': 'number',
+                                     'field': 'textInput'
+                                 },
+                                 'configDnn': {
+                                     'name': 'Dnn',
+                                     'value': self.dnn,
+                                     'type': 'object',
+                                     'field': 'dropdownlist'
+                                 }
+                             }
+                         },
+                         'type': 'object',
+                         'field': 'option'},
+                     'type': 'executor',
+                     'field': 'dependentDropdownlist'}
+             },
+             'uID': '1331112'}
 
         return Detect(Request(request)).run()
 
@@ -127,23 +125,23 @@ class FaceMaskDetection(Capsule):
         data_imgs = []
         data = []
         for img in self.images:
-            output = self.inferYolo(Image.encode64(img.value, img.mime_type))
+            output = self.inferYolo(Image.encode64(img.value, img.mimeType))
 
             #image bilgisinin alınması(name,value,type,field,uID,mime_type,encoding)
-            image_value = (output['executor']['value']['value']['outputs']['OutputImage']['value']['value'][0]['value'])
-            hint_value = (output['executor']['value']['value']['outputs']['OutputHint']['value'][0]['value'])
-            hintList = HintList(name="HintList", value=hint_value, type="HintModel", field="data", imgUID=img.uID)
-            data_imgs.append(ImageModel(name=img.name, uID=img.uID, mime_type=img.mime_type, encoding=img.encoding,
-                                        value=image_value, type=img.type, field=img.field))
-            data.append(hintList)
+            image_value = (output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'][0]['value'])
+            detect_value = (output['configs']['executor']['value']['value']['outputs']['outputDetection']['value'][0]['value'])
+            detectList = Detections(name="Detections", value=detect_value, type="Detections", imgUID=img.uID)
+            data_imgs.append(ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding,
+                                        value=image_value, type=img.type))
+            data.append(detectList)
 
-        imageList = ImageList(name="ImageList", value=data_imgs, type="imageList", field="img")
+        imageList = Images(name="Images", value=data_imgs, type="Images")
         output_image = OutputImage(value=imageList)
-        outputHint = OutputHint(value=data)
-        faceMaskOutputs = FaceMaskOutputs(OutputImage=output_image, OutputHint=outputHint, name="Outputs",
-                                        value="Outputs", type="object", field="output")
+        outputDetection = OutputDetection(value=data)
+        faceMaskOutputs = FaceMaskOutputs(outputImage=output_image, outputDetection=outputDetection)
         faceMaskResponse = FaceMaskResponse(outputs=faceMaskOutputs)
         faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
-        executor = PackageExecutor(value=faceMaskExecutor)
-        packageModel = PackageModel(executor=executor)
+        executor = ConfigExecutor(value=faceMaskExecutor)
+        packageConfigs = PackageConfigs(executor=executor)
+        packageModel = PackageModel(configs=packageConfigs)
         return Response(model=packageModel).response()
