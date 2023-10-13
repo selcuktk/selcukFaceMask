@@ -77,7 +77,7 @@ class ConfigWeights(Config):
 
 
 class ConfigClasses2(Config):
-    name: Literal["2"] = "2"
+    name: Literal["Improper Mask"] = "Improper Mask"
     value: Literal["2"] = "2"
     type: Literal["string"] = "string"
     field: Literal["option"] = "option"
@@ -87,7 +87,7 @@ class ConfigClasses2(Config):
 
 
 class ConfigClasses1(Config):
-    name: Literal["1"] = "1"
+    name: Literal["No mask"] = "No mask"
     value: Literal["1"] = "1"
     type: Literal["string"] = "string"
     field: Literal["option"] = "option"
@@ -96,7 +96,7 @@ class ConfigClasses1(Config):
         title = "no_mask"
 
 class ConfigClasses0(Config):
-    name: Literal["0"] = "0"
+    name: Literal["Proper Mask"] = "Proper Mask"
     value: Literal["0"] = "0"
     type: Literal["string"] = "string"
     field: Literal["option"] = "option"
