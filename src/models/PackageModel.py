@@ -1,6 +1,7 @@
 from pydantic import Field, validator
-from typing import List, Optional, Union, Any, Dict,Literal
-from sdks.novavision.src.base.model import Detection, Package, Images, Param, Inputs, Configs, Outputs, Response, Request, Output, Input, Config, Detections
+from typing import List, Optional, Union, Any, Dict, Literal
+from sdks.novavision.src.base.model import Detection, Package, Images, Param, Inputs, Configs, Outputs, Response, \
+    Request, Output, Input, Config, Detections
 
 
 class InputImage(Input):
@@ -15,14 +16,13 @@ class OutputImage(Output):
     type: Literal["Images"] = "Images"
 
 
-class Detections(Detections):
-    value: List[Detection]
+class Detection(Detection):
     imgUID: str
 
 
-class OutputDetection(Output):
-    name: Literal["outputDetection"] = "outputDetection"
-    value: List[Detections]
+class OutputDetections(Output):
+    name: Literal["outputDetections"] = "outputDetection"
+    value: Detections
     type: Literal["Detections"] = "Detections"
 
 
@@ -33,7 +33,7 @@ class ConfigDrawBBoxTrue(Config):
     field: Literal["option"] = "option"
 
     class Config:
-        title="Enable"
+        title = "Enable"
 
 
 class ConfigDrawBBoxFalse(Config):
@@ -43,37 +43,37 @@ class ConfigDrawBBoxFalse(Config):
     field: Literal["option"] = "option"
 
     class Config:
-        title="Disable"
+        title = "Disable"
 
 
 class ConfigDrawBBox(Config):
     name: Literal["DrawBBox"] = "DrawBBox"
-    value:Union[ConfigDrawBBoxTrue,ConfigDrawBBoxFalse]
+    value: Union[ConfigDrawBBoxTrue, ConfigDrawBBoxFalse]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
     class Config:
-        title="Drawing BoundingBox"
+        title = "Drawing BoundingBox"
 
 
 class ConfigFaceMaskWeights(Config):
     name: Literal["FaceMaskWeights"] = "FaceMaskWeights"
-    value: Literal["yolov5m.pt"]= "yolov5m.pt"
+    value: Literal["yolov5m.pt"] = "yolov5m.pt"
     type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
     class Config:
-        title="FaceMaskWeights-yolov5m.pt"
+        title = "FaceMaskWeights-yolov5m.pt"
 
 
 class ConfigWeights(Config):
     name: Literal["Weights"] = "Weights"
-    value:Union[ConfigFaceMaskWeights]
+    value: Union[ConfigFaceMaskWeights]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
     class Config:
-        title="Weights"
+        title = "Weights"
 
 
 class ConfigClasses2(Config):
@@ -95,6 +95,7 @@ class ConfigClasses1(Config):
     class Config:
         title = "no_mask"
 
+
 class ConfigClasses0(Config):
     name: Literal["Proper Mask"] = "Proper Mask"
     value: Literal["0"] = "0"
@@ -104,9 +105,10 @@ class ConfigClasses0(Config):
     class Config:
         title = "proper_mask"
 
+
 class ConfigClasses(Config):
     name: Literal["Classes"] = "Classes"
-    value: List[Union[ConfigClasses0, ConfigClasses1,ConfigClasses2]]
+    value: List[Union[ConfigClasses0, ConfigClasses1, ConfigClasses2]]
     type: Literal["object"] = "object"
     field: Literal["selectBox"] = "selectBox"
 
@@ -162,7 +164,7 @@ class ConfigDnnFalse(Config):
 
 class ConfigDnn(Config):
     name: Literal["Dnn"] = "Dnn"
-    value:Union[ConfigDnnTrue,ConfigDnnFalse]
+    value: Union[ConfigDnnTrue, ConfigDnnFalse]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
@@ -192,7 +194,7 @@ class ConfigHalfFalse(Config):
 
 class ConfigHalf(Config):
     name: Literal["Half"] = "Half"
-    value:Union[ConfigHalfTrue,ConfigHalfFalse]
+    value: Union[ConfigHalfTrue, ConfigHalfFalse]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
@@ -216,12 +218,13 @@ class FaceMaskConfigs(Configs):
 
 class FaceMaskOutputs(Outputs):
     outputImage: OutputImage
-    outputDetection: OutputDetection
+    outputDetections: OutputDetections
 
 
 class FaceMaskRequest(Request):
     inputs: Optional[FaceMaskInputs]
     configs: FaceMaskConfigs
+
     class Config:
         schema_extra = {
             "target": "configs"
@@ -245,7 +248,6 @@ class FaceMaskExecutor(Config):
                 "value": 0
             }
         }
-
 
 
 class ConfigExecutor(Config):
