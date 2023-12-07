@@ -7,13 +7,13 @@ from sdks.novavision.src.base.model import Detection, Package, Images, Param, In
 class InputImage(Input):
     name: Literal["inputImage"] = "inputImage"
     value: Images
-    type: Literal["Images"] = "Images"
+    type: Literal["object"] = "object"
 
 
 class OutputImage(Output):
     name: Literal["outputImage"] = "outputImage"
     value: Images
-    type: Literal["Images"] = "Images"
+    type: Literal["object"] = "object"
 
 
 class Detection(Detection):
@@ -21,9 +21,9 @@ class Detection(Detection):
 
 
 class OutputDetections(Output):
-    name: Literal["outputDetections"] = "outputDetection"
+    name: Literal["outputDetections"] = "outputDetections"
     value: Detections
-    type: Literal["Detections"] = "Detections"
+    type: Literal["object"] = "object"
 
 
 class ConfigDrawBBoxTrue(Config):

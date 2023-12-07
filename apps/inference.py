@@ -32,7 +32,7 @@ def inference():
     param_half = ConfigHalfFalse(value=False)
     configHalf = ConfigHalf(value=param_half)
     faceMaskConfigs = FaceMaskConfigs(configWeights=configWeights, configDrawBBox=configDrawBBox, configClasses=configClasses,configConfidentThreshold=configConfidentThreshold,configIOUThreshold=configIOUThreshold,configDnn=configDnn,configHalf=configHalf)
-    imageList = Images(name="Images", value=[image_data], type="Images")
+    imageList = Images(name="Images", value=[image_data], type="list")
     inputImage = InputImage(value=imageList)
     faceMaskInputs = FaceMaskInputs(inputImage=inputImage, name="Inputs", value="Inputs")
     faceMaskRequest = FaceMaskRequest(inputs=faceMaskInputs, configs=faceMaskConfigs)

@@ -66,8 +66,8 @@ class FaceMaskDetection(Capsule):
                                                        'mimeType': 'image/jpg',
                                                        'encoding': 'base64'}
                                                ],
-                                               'type': 'Images'},
-                                           'type': 'Images'}
+                                               'type': 'list'},
+                                           'type': 'object'}
                                    },
                                    'configs': {
                                        'configWeights': {
@@ -140,8 +140,8 @@ class FaceMaskDetection(Capsule):
                                         value=image_value, type=img.type))
             detection_list.extend(detect_value)
 
-        output_detection_list = Detections(name="Detections", value=detection_list, type="Detections")
-        imageList = Images(name="Images", value=data_imgs, type="Images")
+        output_detection_list = Detections(name="Detections", value=detection_list, type="list")
+        imageList = Images(name="Images", value=data_imgs, type="list")
         output_image = OutputImage(value=imageList)
         outputDetections = OutputDetections(value=output_detection_list)
         faceMaskOutputs = FaceMaskOutputs(outputImage=output_image, outputDetections=outputDetections)
