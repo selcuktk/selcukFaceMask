@@ -1,19 +1,41 @@
 from pydantic import Field, validator
 from typing import List, Optional, Union, Any, Dict, Literal
-from sdks.novavision.src.base.model import Detection, Package, Images, Param, Inputs, Configs, Outputs, Response, \
-    Request, Output, Input, Config, Detections
+from sdks.novavision.src.base.model import Detection, Package, Param, Inputs, Configs, Outputs, Response, \
+    Request, Output, Input, Config, Image
 
 
 class InputImage(Input):
     name: Literal["inputImage"] = "inputImage"
-    value: Images
-    type: Literal["object"] = "object"
+    value: Union[List[Image],Image]
+    type = "object"
+
+    @validator("type", pre=True, always=True)
+    def set_type_based_on_value(cls, value, values):
+        value = values.get('value')
+        if isinstance(value, Image):
+            return "object"
+        elif isinstance(value, list):
+            return "list"
+
+    class Config:
+        title = "Images"
 
 
 class OutputImage(Output):
     name: Literal["outputImage"] = "outputImage"
-    value: Images
-    type: Literal["object"] = "object"
+    value: Union[List[Image],Image]
+    type = "object"
+
+    @validator("type", pre=True, always=True)
+    def set_type_based_on_value(cls, value, values):
+        value = values.get('value')
+        if isinstance(value, Image):
+            return "object"
+        elif isinstance(value, list):
+            return "list"
+
+    class Config:
+        title = "Images"
 
 
 class Detection(Detection):
@@ -22,8 +44,11 @@ class Detection(Detection):
 
 class OutputDetections(Output):
     name: Literal["outputDetections"] = "outputDetections"
-    value: Detections
-    type: Literal["object"] = "object"
+    value: List[Detection]
+    type: Literal["list"] = "list"
+
+    class Config:
+        title = "Detections"
 
 
 class ConfigDrawBBoxTrue(Config):
@@ -121,7 +146,7 @@ class ConfigConfidentThreshold(Config):
     (0.0-1.0) Represents the confidence threshold used for faceMask detection.
     """
     name: Literal["ConfidentThreshold"] = "ConfidentThreshold"
-    value: float = Field(ge=0, le=1)
+    value: float = Field(default=0.3, ge=0, le=1)
     type: Literal["number"] = "number"
     field: Literal["textInput"] = "textInput"
 
@@ -134,7 +159,7 @@ class ConfigIOUThreshold(Config):
     (0.0-1.0) Represents the overlap threshold value.
     """
     name: Literal["IOUThreshold"] = "IOUThreshold"
-    value: float = Field(ge=0, le=1)
+    value: float = Field(default=0.3, ge=0, le=1)
     type: Literal["number"] = "number"
     field: Literal["textInput"] = "textInput"
 
