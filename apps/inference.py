@@ -7,7 +7,7 @@ import numpy as np
 import json
 
 from sdks.novavision.src.media.image import Image as image
-from sdks.novavision.src.base.model import Image, Images
+from sdks.novavision.src.base.model import Image
 
 from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs,ConfigExecutor,ConfigClasses0,ConfigClasses1,ConfigClasses2,InputImage,PackageModel,ConfigFaceMaskWeights,ConfigWeights,ConfigClasses,ConfigDrawBBoxTrue,ConfigDrawBBox,ConfigConfidentThreshold,ConfigIOUThreshold,ConfigDnnFalse,ConfigDnn,ConfigDnnTrue,ConfigHalfFalse,ConfigHalf,FaceMaskConfigs,FaceMaskInputs,FaceMaskRequest,FaceMaskExecutor
 
@@ -32,7 +32,7 @@ def inference():
     param_half = ConfigHalfFalse(value=False)
     configHalf = ConfigHalf(value=param_half)
     faceMaskConfigs = FaceMaskConfigs(configWeights=configWeights, configDrawBBox=configDrawBBox, configClasses=configClasses,configConfidentThreshold=configConfidentThreshold,configIOUThreshold=configIOUThreshold,configDnn=configDnn,configHalf=configHalf)
-    imageList = Images(name="Images", value=[image_data], type="Images")
+    imageList = image_data
     inputImage = InputImage(value=imageList)
     faceMaskInputs = FaceMaskInputs(inputImage=inputImage, name="Inputs", value="Inputs")
     faceMaskRequest = FaceMaskRequest(inputs=faceMaskInputs, configs=faceMaskConfigs)
