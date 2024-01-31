@@ -261,7 +261,7 @@ class FaceMaskResponse(Response):
 
 
 class FaceMaskExecutor(Config):
-    name: Literal["FaceMask"] = "FaceMask"
+    name: Literal["FaceMaskDetection"] = "FaceMaskDetection"
     value: Union[FaceMaskRequest, FaceMaskResponse]
     type: Literal["object"] = "object"
     field: Literal["option"] = "option"
