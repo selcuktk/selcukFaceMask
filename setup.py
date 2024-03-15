@@ -1,5 +1,7 @@
 import setuptools
 
+install_requires = ['cap-yolov5']
+
 setuptools.setup(
     name="package",
     version="0.0.1",
