@@ -72,18 +72,21 @@ class ConfigDrawBBoxFalse(Config):
 
 
 class ConfigDrawBBox(Config):
+    """
+        Rectangular boxes will be drawn around the detected objects in image if enabled.
+    """
     name: Literal["DrawBBox"] = "DrawBBox"
     value: Union[ConfigDrawBBoxTrue, ConfigDrawBBoxFalse]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
 
     class Config:
-        title = "Drawing BoundingBox"
+        title = "Draw BBox"
 
 
 class ConfigFaceMaskWeights(Config):
     name: Literal["FaceMaskWeights"] = "FaceMaskWeights"
-    value: Literal["yolov5m.pt"] = "yolov5m.pt"
+    value: Literal["FaceMaskWeights-yolov5m.pt"] = "FaceMaskWeights-yolov5m.pt"
     type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
@@ -167,36 +170,6 @@ class ConfigIOUThreshold(Config):
         title = "IOU Threshold"
 
 
-class ConfigDnnTrue(Config):
-    name: Literal["True"] = "True"
-    value: Literal[True] = True
-    type: Literal["bool"] = "bool"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "Enable"
-
-
-class ConfigDnnFalse(Config):
-    name: Literal["False"] = "False"
-    value: Literal[False] = False
-    type: Literal["bool"] = "bool"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "Disable"
-
-
-class ConfigDnn(Config):
-    name: Literal["Dnn"] = "Dnn"
-    value: Union[ConfigDnnTrue, ConfigDnnFalse]
-    type: Literal["object"] = "object"
-    field: Literal["dropdownlist"] = "dropdownlist"
-
-    class Config:
-        title = "Dnn"
-
-
 class ConfigHalfTrue(Config):
     name: Literal["True"] = "True"
     value: Literal[True] = True
@@ -222,9 +195,46 @@ class ConfigHalf(Config):
     value: Union[ConfigHalfTrue, ConfigHalfFalse]
     type: Literal["object"] = "object"
     field: Literal["dropdownlist"] = "dropdownlist"
+    restart: Literal[True] = True
 
     class Config:
         title = "Half"
+
+
+class ConfigDeviceGPU(Config):
+    name: Literal["ConfigDeviceGPU"] = "ConfigDeviceGPU"
+    configHalf: ConfigHalf
+    value: Literal["GPU"] = "GPU"
+    type: Literal["string"] = "string"
+    field: Literal["option"] = "option"
+
+    class Config:
+        title = "GPU"
+
+
+class ConfigDeviceCPU(Config):
+    name: Literal["ConfigDeviceCPU"] = "ConfigDeviceCPU"
+    value: Literal["CPU"] = "CPU"
+    type: Literal["string"] = "string"
+    field: Literal["option"] = "option"
+
+    class Config:
+        title = "CPU"
+
+
+class ConfigDevice(Config):
+    """
+        It refers to whether the model should run on a CPU or a GPU.
+        You can select the device type for inference or training process.
+    """
+    name: Literal["ConfigDevice"] = "ConfigDevice"
+    value: Union[ConfigDeviceCPU, ConfigDeviceGPU]
+    type: Literal["object"] = "object"
+    field: Literal["dependentDropdownlist"] = "dependentDropdownlist"
+    restart: Literal[True] = True
+
+    class Config:
+        title = "Device"
 
 
 class FaceMaskInputs(Inputs):
@@ -233,12 +243,11 @@ class FaceMaskInputs(Inputs):
 
 class FaceMaskConfigs(Configs):
     configWeights: ConfigWeights
-    configDrawBBox: ConfigDrawBBox
     configClasses: ConfigClasses
+    configDevice: ConfigDevice
+    configDrawBBox: ConfigDrawBBox
     configConfidentThreshold: ConfigConfidentThreshold
     configIOUThreshold: ConfigIOUThreshold
-    configDnn: ConfigDnn
-    configHalf: ConfigHalf
 
 
 class FaceMaskOutputs(Outputs):
