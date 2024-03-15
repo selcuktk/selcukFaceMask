@@ -3,6 +3,7 @@ import json
 import numpy as np
 import sys
 import os
+import torch
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '../'))
 
@@ -11,11 +12,12 @@ from pydantic import ValidationError
 from sdks.novavision.src.media.image import Image
 from sdks.novavision.src.base.model import Image as ImageModel
 from sdks.novavision.src.base.capsule import Capsule
-from capsules.YoloV5.src.executors.Detect import Detect
+from capsules.Yolov5.src.executors.Detect import Detect
 from sdks.novavision.src.base.request import Request
 from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, ConfigExecutor, PackageModel, \
     OutputImage, OutputDetections, FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse
 
+from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 from capsules.FaceMaskDetection.src.utils.utils import load_models
 
 
@@ -24,19 +26,26 @@ class FaceMaskDetection(Capsule):
         self.error_list = []
         super().__init__(request)
         self.request.model = PackageModel(**(self.request.data))
-
+        self.images = self.request.get_param("inputImage")
+        self.is_list = Image.is_list(self.images)
+        self.device = self.request.get_param("ConfigDevice")
         self.weight_name = self.request.get_param("Weights")
-        self.weight = bootstrap[self.weight_name]
-        self.weightpath = "/opt/project/capsules/FaceMaskDetection/src/weights/" + self.weight_name
+        self.weightpath = "/storage/" + self.weight_name
+        device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
+
+        if self.device == "GPU" and device.type == 'cuda:0':
+            self.half = self.request.get_param("Half")
+            if self.half:
+                self.weight = bootstrap["ModelGPUHalf"][self.weight_name]
+            else:
+                self.weight = bootstrap["ModelGPU"][self.weight_name]
+        else:
+            self.weight = bootstrap["ModelCPU"][self.weight_name]
 
         self.classes = self.request.get_param("Classes")
         self.draw_bbox = self.request.get_object("DrawBBox")
         self.conf_thres = self.request.get_param("ConfidentThreshold")
-        self.iou_threes = self.request.get_param("IOUThreshold")
-        self.dnn = self.request.get_object("Dnn")
-        self.half = self.request.get_object("Half")
-        self.images = self.request.get_param("inputImage")
-        self.is_list = Image.is_list(self.images)
+        self.iou_thres = self.request.get_param("IOUThreshold")
 
     @staticmethod
     def bootstrap():
@@ -44,80 +53,248 @@ class FaceMaskDetection(Capsule):
         return model
 
     def inferYolo(self, img):
-        request = {'type': 'capsule',
-                   'name': 'YoloV5',
-                   'configs': {
-                       'executor': {
-                           'name': 'ConfigExecutor',
-                           'value': {
-                               'name': 'Detect',
+        if self.device == "GPU":
+            request = {'type': 'capsule',
+                       'name': 'Yolov5',
+                       'configs': {
+                           'executor': {
+                               'name': 'ConfigExecutor',
                                'value': {
-                                   'inputs': {
-                                       'inputImage': {
-                                           'name': 'inputImage',
-                                           'value': {
-                                               'name': img.name,
-                                               'uID': img.uID,
-                                               'mimeType': img.mimeType,
-                                               'encoding': img.encoding,
-                                               'value': img.value,
-                                               'type': img.type },
-                                           'type': 'object'}
-                                   },
-                                   'configs': {
-                                       'configWeights': {
-                                           'name': 'Weights',
-                                           'value': {
-                                               'name': 'ConfigCustom',
-                                               'value': 'ConfigCustom',
-                                               'type': 'string',
-                                               'field': 'option',
-                                               'customWeight': {
-                                                   'name': 'CustomWeight',
-                                                   'value': self.weightpath,
+                                   'name': 'Detect',
+                                   'value': {
+                                       'inputs': {
+                                           'inputImage': {
+                                               'name': 'inputImage',
+                                               'value': {
+                                                   'name': img.name,
+                                                   'uID': img.uID,
+                                                   'mimeType': img.mimeType,
+                                                   'encoding': img.encoding,
+                                                   'value': img.value,
+                                                   'type': img.type},
+                                               'type': 'object'}
+                                       },
+                                       'configs': {
+                                           'configWeights': {
+                                               'name': 'Weights',
+                                               'value': {
+                                                   'name': 'ConfigCustom',
+                                                   'value': 'ConfigCustom',
                                                    'type': 'string',
-                                                   'field': 'textInput'}},
-                                           'type': 'object',
-                                           'field': 'dependentDropdownlist'
-                                       },
-                                       'configClasses': {
-                                           'name': 'Classes',
-                                           'value': self.classes,
-                                           'type': 'object',
-                                           'field': 'selectBox'
-                                       },
-                                       'configDrawBBox': {
-                                           'name': 'DrawBBox',
-                                           'value': self.draw_bbox,
-                                           'type': 'object',
-                                           'field': 'dropdownlist'
-                                       },
-                                       'configConfidentThreshold': {
-                                           'name': 'ConfidentThreshold',
-                                           'value': self.conf_thres,
-                                           'type': 'number',
-                                           'field': 'textInput'
-                                       },
-                                       'configIOUThreshold': {
-                                           'name': 'IOUThreshold',
-                                           'value': self.iou_threes,
-                                           'type': 'number',
-                                           'field': 'textInput'
-                                       },
-                                       'configDnn': {
-                                           'name': 'Dnn',
-                                           'value': self.dnn,
-                                           'type': 'object',
-                                           'field': 'dropdownlist'
+                                                   'field': 'option',
+                                                   'restart': False,
+                                                   'customFieldStorage': {
+                                                       'name': 'storageid',
+                                                       'value': 'storageid',
+                                                       'type': 'object',
+                                                       'field': 'option',
+                                                       'restart': False,
+                                                       'storageID': {
+                                                           'name': 'Id',
+                                                           'value': '252',
+                                                           'type': 'string',
+                                                           'field': 'filePicker',
+                                                           'restart': False
+                                                       },
+                                                       'storageAccess': {
+                                                           'name': 'Access',
+                                                           'value': 'k40SygDWcgPaS3vtij3d8cRRsz8uQyhf',
+                                                           'type': 'string',
+                                                           'field': 'textInput',
+                                                           'restart': False
+                                                       }
+                                                   },
+                                                   'configLibrary': {
+                                                       'name': 'ConfigLibrary',
+                                                       'value': self.weightpath,
+                                                       'type': 'string',
+                                                       'field': 'hiddenInput',
+                                                       'restart': False
+                                                   }
+                                               },
+                                               'type': 'object',
+                                               'field': 'dependentDropdownlist',
+                                               'restart': True
+                                           },
+                                           'configClasses': {
+                                               'name': 'Classes',
+                                               'value': self.classes,
+                                               'type': 'object',
+                                               'field': 'selectBox',
+                                               'restart': False
+                                           },
+                                           'configDevice': {
+                                               'name': 'ConfigDevice',
+                                               'value': {
+                                                   'name': 'ConfigDeviceGPU',
+                                                   'value': self.device,
+                                                   'type': 'string',
+                                                   'field': 'option',
+                                                   'restart': False,
+                                                   'configHalf': {
+                                                       'name': 'Half',
+                                                       'value': {
+                                                           'name': 'True',
+                                                           'value': self.request.get_param("Half"),
+                                                           'type': 'bool',
+                                                           'field': 'option',
+                                                           'restart': False
+                                                       },
+                                                       'type': 'object',
+                                                       'field': 'dropdownlist',
+                                                       'restart': True
+                                                   }
+                                               },
+                                               'type': 'object',
+                                               'field': 'dependentDropdownlist',
+                                               'restart': True
+                                           },
+                                           'configDrawBBox': {
+                                               'name': 'DrawBBox',
+                                               'value': self.draw_bbox,
+                                               'type': 'object',
+                                               'field': 'dropdownlist',
+                                               'restart': False
+                                           },
+                                           'configConfidentThreshold': {
+                                               'name': 'ConfidentThreshold',
+                                               'value': self.conf_thres,
+                                               'type': 'number',
+                                               'field': 'textInput',
+                                               'restart': False
+                                           },
+                                           'configIOUThreshold': {
+                                               'name': 'IOUThreshold',
+                                               'value': self.iou_thres,
+                                               'type': 'number',
+                                               'field': 'textInput',
+                                               'restart': False
+                                           }
                                        }
-                                   }
-                               },
-                               'type': 'object',
-                               'field': 'option'},
-                           'type': 'executor',
-                           'field': 'dependentDropdownlist'}
-                   },
-                   'uID': '1331112'}
+                                   },
+                                   'type': 'object',
+                                   'field': 'option',
+                                   'restart': False},
+                               'type': 'executor',
+                               'field': 'dependentDropdownlist',
+                               'restart': True}
+                       },
+                       'uID': '1331112'}
+
+        else:
+            request = {'type': 'capsule',
+                       'name': 'Yolov5',
+                       'configs': {
+                           'executor': {
+                               'name': 'ConfigExecutor',
+                               'value': {
+                                   'name': 'Detect',
+                                   'value': {
+                                       'inputs': {
+                                           'inputImage': {
+                                               'name': 'inputImage',
+                                               'value': {
+                                                   'name': img.name,
+                                                   'uID': img.uID,
+                                                   'mimeType': img.mimeType,
+                                                   'encoding': img.encoding,
+                                                   'value': img.value,
+                                                   'type': img.type},
+                                               'type': 'object'}
+                                       },
+                                       'configs': {
+                                           'configWeights': {
+                                               'name': 'Weights',
+                                               'value': {
+                                                   'name': 'ConfigCustom',
+                                                   'value': 'ConfigCustom',
+                                                   'type': 'string',
+                                                   'field': 'option',
+                                                   'restart': False,
+                                                   'customFieldStorage': {
+                                                       'name': 'storageid',
+                                                       'value': 'storageid',
+                                                       'type': 'object',
+                                                       'field': 'option',
+                                                       'restart': False,
+                                                       'storageID': {
+                                                           'name': 'Id',
+                                                           'value': '252',
+                                                           'type': 'string',
+                                                           'field': 'filePicker',
+                                                           'restart': False
+                                                       },
+                                                       'storageAccess': {
+                                                           'name': 'Access',
+                                                           'value': 'k40SygDWcgPaS3vtij3d8cRRsz8uQyhf',
+                                                           'type': 'string',
+                                                           'field': 'textInput',
+                                                           'restart': False
+                                                       }
+                                                   },
+                                                   'configLibrary': {
+                                                       'name': 'ConfigLibrary',
+                                                       'value': self.weightpath,
+                                                       'type': 'string',
+                                                       'field': 'hiddenInput',
+                                                       'restart': False
+                                                   }
+                                               },
+                                               'type': 'object',
+                                               'field': 'dependentDropdownlist',
+                                               'restart': True
+                                           },
+                                           'configClasses': {
+                                               'name': 'Classes',
+                                               'value': self.classes,
+                                               'type': 'object',
+                                               'field': 'selectBox',
+                                               'restart': False
+                                           },
+                                           'configDevice': {
+                                               'name': 'ConfigDevice',
+                                               'value': {
+                                                   'name': 'ConfigDeviceCPU',
+                                                   'value': self.device,
+                                                   'type': 'string',
+                                                   'field': 'option',
+                                                   'restart': False
+                                               },
+                                               'type': 'object',
+                                               'field': 'dependentDropdownlist',
+                                               'restart': True
+                                           },
+                                           'configDrawBBox': {
+                                               'name': 'DrawBBox',
+                                               'value': self.draw_bbox,
+                                               'type': 'object',
+                                               'field': 'dropdownlist',
+                                               'restart': False
+                                           },
+                                           'configConfidentThreshold': {
+                                               'name': 'ConfidentThreshold',
+                                               'value': self.conf_thres,
+                                               'type': 'number',
+                                               'field': 'textInput',
+                                               'restart': False
+                                           },
+                                           'configIOUThreshold': {
+                                               'name': 'IOUThreshold',
+                                               'value': self.iou_thres,
+                                               'type': 'number',
+                                               'field': 'textInput',
+                                               'restart': False
+                                           }
+                                       }
+                                   },
+                                   'type': 'object',
+                                   'field': 'option',
+                                   'restart': False},
+                               'type': 'executor',
+                               'field': 'dependentDropdownlist',
+                               'restart': True}
+                       },
+                       'uID': '1331112'}
 
         return Detect(Request(request), self.weight).run()
 
@@ -133,7 +310,6 @@ class FaceMaskDetection(Capsule):
         return img,detect_value
 
     def run(self):
-
         if (self.is_list):
             data_imgs = []
             output_detection = []
