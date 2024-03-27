@@ -29,10 +29,10 @@ def load_models():
             config_device = i[key]['configs']['configDevice']['value']['value']
             device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
-            if weights == "TrafficSignRecognition.pt":
+            if weights == "FaceMaskWeights-yolov5m.pt":
                 if not os.path.exists(weight_mask_path):
                     if Downloads.download_from_drive(drive_mask_path, output_directory_mask) is not None:
-                        print(f"{'yolo_v5_vehicle.pt'} model download failed")
+                        print(f"{'FaceMaskWeights-yolov5m.pt'} model download failed")
 
                 weight_path = f"/storage/{weights}"
 
