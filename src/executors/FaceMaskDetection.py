@@ -5,7 +5,7 @@ import sys
 import os
 import torch
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../'))
 
 from sdks.novavision.src.base.response import Response
 from pydantic import ValidationError
@@ -19,6 +19,8 @@ from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, C
 
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 from capsules.FaceMaskDetection.src.utils.utils import load_models
+from sdks.novavision.src.base.redis import RedisPubSubManager
+from sdks.novavision.src.base.app import App
 
 
 class FaceMaskDetection(Capsule):
@@ -26,7 +28,12 @@ class FaceMaskDetection(Capsule):
         self.error_list = []
         super().__init__(request)
         self.request.model = PackageModel(**(self.request.data))
-        self.images = self.request.get_param("inputImage")
+        if App.get_app_mode() == 'runtime':
+            self.r = RedisPubSubManager()
+            self.images = self.request.get_param("inputImage")
+            self.images["value"] = RedisPubSubManager().r.get(self.images["value"])
+        elif App.get_app_mode() == 'api':
+            self.images = self.request.get_param("inputImage")
         self.is_list = Image.is_list(self.images)
         self.device = self.request.get_param("ConfigDevice")
         self.weight_name = self.request.get_param("Weights")
@@ -321,6 +328,9 @@ class FaceMaskDetection(Capsule):
         else:
             img = Image.get_image(self.images)
             img, detects = self.facemask_inference(img)
+            if App.get_app_mode() == 'runtime':
+                self.r.redis_set_frame(img.value, self.request.model.uID)
+                img.value = f'redis_{self.request.model.uID}_outputImage'
             output_detection = detects
             data_imgs = img
 
@@ -334,4 +344,7 @@ class FaceMaskDetection(Capsule):
         executor = ConfigExecutor(value=faceMaskExecutor)
         packageConfigs = PackageConfigs(executor=executor)
         packageModel = PackageModel(configs=packageConfigs)
-        return Response(model=packageModel).response()
+        Response(model=packageModel).response()
+
+if "__main__" == __name__:
+    r = RedisPubSubManager()._subscribe(room_id=sys.argv[1])
