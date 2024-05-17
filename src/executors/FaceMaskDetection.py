@@ -28,12 +28,8 @@ class FaceMaskDetection(Capsule):
         self.error_list = []
         super().__init__(request)
         self.request.model = PackageModel(**(self.request.data))
-        if App.get_app_mode() == 'runtime':
-            self.r = RedisPubSubManager()
-            self.images = self.request.get_param("inputImage")
-            self.images["value"] = RedisPubSubManager().r.get(self.images["value"])
-        elif App.get_app_mode() == 'api':
-            self.images = self.request.get_param("inputImage")
+        self.images = self.request.get_param("inputImage")
+        self.r = RedisPubSubManager()
         self.is_list = Image.is_list(self.images)
         self.device = self.request.get_param("ConfigDevice")
         self.weight_name = self.request.get_param("Weights")
@@ -78,6 +74,7 @@ class FaceMaskDetection(Capsule):
                                                    'mimeType': img.mimeType,
                                                    'encoding': img.encoding,
                                                    'value': img.value,
+                                                   'r_key': img.r_key,
                                                    'type': img.type},
                                                'type': 'object'}
                                        },
@@ -206,6 +203,7 @@ class FaceMaskDetection(Capsule):
                                                    'mimeType': img.mimeType,
                                                    'encoding': img.encoding,
                                                    'value': img.value,
+                                                   'r_key': img.r_key,
                                                    'type': img.type},
                                                'type': 'object'}
                                        },
@@ -314,7 +312,7 @@ class FaceMaskDetection(Capsule):
             output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
         img = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding,
                                     value=image_value, type=img.type)
-        return img,detect_value
+        return img, detect_value
 
     def run(self):
         if (self.is_list):
@@ -328,11 +326,8 @@ class FaceMaskDetection(Capsule):
         else:
             img = Image.get_image(self.images)
             img, detects = self.facemask_inference(img)
-            if App.get_app_mode() == 'runtime':
-                self.r.redis_set_frame(img.value, self.request.model.uID)
-                img.value = f'redis_{self.request.model.uID}_outputImage'
             output_detection = detects
-            data_imgs = img
+            data_imgs = Image.set_image(img, self.request.model.uID)
 
         output_detection_list = output_detection
         imageList = data_imgs
@@ -345,6 +340,7 @@ class FaceMaskDetection(Capsule):
         packageConfigs = PackageConfigs(executor=executor)
         packageModel = PackageModel(configs=packageConfigs)
         Response(model=packageModel).response()
+
 
 if "__main__" == __name__:
     r = RedisPubSubManager()._subscribe(room_id=sys.argv[1])
