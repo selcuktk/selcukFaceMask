@@ -323,6 +323,7 @@ class FaceMaskDetection(Capsule):
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
+
         else:
             img = Image.get_image(self.images)
             img, detects = self.facemask_inference(img)
