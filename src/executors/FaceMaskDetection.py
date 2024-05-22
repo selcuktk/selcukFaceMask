@@ -27,9 +27,9 @@ class FaceMaskDetection(Capsule):
     def __init__(self, request, bootstrap={}):
         self.error_list = []
         super().__init__(request)
+        self.mode_debug = self.request.data.get("debug", False)
         self.request.model = PackageModel(**(self.request.data))
         self.images = self.request.get_param("inputImage")
-        self.r = RedisPubSubManager()
         self.is_list = Image.is_list(self.images)
         self.device = self.request.get_param("ConfigDevice")
         self.weight_name = self.request.get_param("Weights")
@@ -306,10 +306,8 @@ class FaceMaskDetection(Capsule):
     def facemask_inference(self, img):
         img.value = Image.encode64(img.value, img.mimeType)
         output = self.inferYolo(img)
-        image_value = (
-            output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
-        detect_value = (
-            output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
+        image_value = (output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
+        detect_value = (output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
         img = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding,
                                     value=image_value, type=img.type)
         return img, detect_value
@@ -325,10 +323,10 @@ class FaceMaskDetection(Capsule):
                 data_imgs.append(img)
 
         else:
-            img = Image.get_image(self.images)
+            img = Image.get_image(self.images, self.mode_debug)
             img, detects = self.facemask_inference(img)
             output_detection = detects
-            data_imgs = Image.set_image(img, self.request.model.uID)
+            data_imgs = Image.set_image(img, self.request.model.uID, self.mode_debug)
 
         output_detection_list = output_detection
         imageList = data_imgs
@@ -340,7 +338,16 @@ class FaceMaskDetection(Capsule):
         executor = ConfigExecutor(value=faceMaskExecutor)
         packageConfigs = PackageConfigs(executor=executor)
         packageModel = PackageModel(configs=packageConfigs)
-        Response(model=packageModel).response()
+
+        if App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-mqtt':
+            if self.mode_debug == True:
+                return Response(model=packageModel, mode_debug=self.mode_debug).response()
+            else:
+                Response(model=packageModel, mode_debug=self.mode_debug).response()
+        elif App.get_app_mode() == 'api' or (App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-thrd'):
+            return Response(model=packageModel, mode_debug=self.mode_debug).response()
+        else:
+            print("App mode not supported")
 
 
 if "__main__" == __name__:
