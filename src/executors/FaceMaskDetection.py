@@ -5,7 +5,7 @@ import sys
 import os
 import torch
 
-sys.path.append(os.path.join(os.path.dirname(__file__), '../'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../'))
 
 from sdks.novavision.src.base.response import Response
 from pydantic import ValidationError
@@ -19,12 +19,15 @@ from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, C
 
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 from capsules.FaceMaskDetection.src.utils.utils import load_models
+from sdks.novavision.src.base.redis import RedisPubSubManager
+from sdks.novavision.src.base.app import App
 
 
 class FaceMaskDetection(Capsule):
     def __init__(self, request, bootstrap={}):
         self.error_list = []
         super().__init__(request)
+        self.mode_debug = self.request.data.get("debug", False)
         self.request.model = PackageModel(**(self.request.data))
         self.images = self.request.get_param("inputImage")
         self.is_list = Image.is_list(self.images)
@@ -71,6 +74,7 @@ class FaceMaskDetection(Capsule):
                                                    'mimeType': img.mimeType,
                                                    'encoding': img.encoding,
                                                    'value': img.value,
+                                                   'r_key': img.r_key,
                                                    'type': img.type},
                                                'type': 'object'}
                                        },
@@ -199,6 +203,7 @@ class FaceMaskDetection(Capsule):
                                                    'mimeType': img.mimeType,
                                                    'encoding': img.encoding,
                                                    'value': img.value,
+                                                   'r_key': img.r_key,
                                                    'type': img.type},
                                                'type': 'object'}
                                        },
@@ -301,13 +306,11 @@ class FaceMaskDetection(Capsule):
     def facemask_inference(self, img):
         img.value = Image.encode64(img.value, img.mimeType)
         output = self.inferYolo(img)
-        image_value = (
-            output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
-        detect_value = (
-            output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
+        image_value = (output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
+        detect_value = (output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
         img = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding,
                                     value=image_value, type=img.type)
-        return img,detect_value
+        return img, detect_value
 
     def run(self):
         if (self.is_list):
@@ -318,11 +321,12 @@ class FaceMaskDetection(Capsule):
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
+
         else:
-            img = Image.get_image(self.images)
+            img = Image.get_image(self.images, self.mode_debug)
             img, detects = self.facemask_inference(img)
             output_detection = detects
-            data_imgs = img
+            data_imgs = Image.set_image(img, self.request.model.uID, self.mode_debug)
 
         output_detection_list = output_detection
         imageList = data_imgs
@@ -334,4 +338,17 @@ class FaceMaskDetection(Capsule):
         executor = ConfigExecutor(value=faceMaskExecutor)
         packageConfigs = PackageConfigs(executor=executor)
         packageModel = PackageModel(configs=packageConfigs)
-        return Response(model=packageModel).response()
+
+        if App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-mqtt':
+            if self.mode_debug == True:
+                return Response(model=packageModel, mode_debug=self.mode_debug).response()
+            else:
+                Response(model=packageModel, mode_debug=self.mode_debug).response()
+        elif App.get_app_mode() == 'api' or (App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-thrd'):
+            return Response(model=packageModel, mode_debug=self.mode_debug).response()
+        else:
+            print("App mode not supported")
+
+
+if "__main__" == __name__:
+    r = RedisPubSubManager()._subscribe(room_id=sys.argv[1])
