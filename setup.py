@@ -1,7 +1,5 @@
 import setuptools
 
-install_requires = ['cap-yolov5']
-
 setuptools.setup(
     name="package",
     version="0.0.1",
@@ -10,7 +8,7 @@ setuptools.setup(
     description="Package",
     url='https://github.com/novavision-ai/package',
     license='MIT',
-    install_requires=['sdk', 'opencv-python-headless'],
+    install_requires=['sdk', 'opencv-python-headless', 'cap-yolov5 @ https://github.com/novavision-ai/cap-yolov5.git'],
 
     classifiers=[
         "Programming Language :: Python :: 3",
