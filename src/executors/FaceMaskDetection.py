@@ -3,6 +3,7 @@ import json
 import numpy as np
 import sys
 import os
+from datetime import datetime
 import torch
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../'))
@@ -19,7 +20,7 @@ from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, C
 
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 from capsules.FaceMaskDetection.src.utils.utils import load_models
-from sdks.novavision.src.base.redis import RedisPubSubManager
+from sdks.novavision.src.base.redis import RedisWrapper
 from sdks.novavision.src.base.app import App
 
 
@@ -27,7 +28,15 @@ class FaceMaskDetection(Capsule):
     def __init__(self, request, bootstrap={}):
         self.error_list = []
         super().__init__(request)
+        self.start_time = datetime.now()
         self.mode_debug = self.request.data.get("debug", False)
+        if App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-mqtt':
+            if self.mode_debug == False:
+                self.r = RedisWrapper()
+            else:
+                self.r = None
+        else:
+            self.r = None
         self.request.model = PackageModel(**(self.request.data))
         self.images = self.request.get_param("inputImage")
         self.is_list = Image.is_list(self.images)
@@ -323,10 +332,10 @@ class FaceMaskDetection(Capsule):
                 data_imgs.append(img)
 
         else:
-            img = Image.get_image(self.images, self.mode_debug)
+            img = Image.get_image(img=self.images, redis_PubSub=self.r, mode_debug=self.mode_debug)
             img, detects = self.facemask_inference(img)
             output_detection = detects
-            data_imgs = Image.set_image(img, self.request.model.uID, self.mode_debug)
+            data_imgs = Image.set_image(img=img, redis_PubSub=self.r, package_uID=self.request.model.uID, mode_debug=self.mode_debug)
 
         output_detection_list = output_detection
         imageList = data_imgs
@@ -343,7 +352,7 @@ class FaceMaskDetection(Capsule):
             if self.mode_debug == True:
                 return Response(model=packageModel, mode_debug=self.mode_debug).response()
             else:
-                Response(model=packageModel, mode_debug=self.mode_debug).response()
+                Response(model=packageModel, redis_PubSub=self.r, mode_debug=self.mode_debug).response()
         elif App.get_app_mode() == 'api' or (App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-thrd'):
             return Response(model=packageModel, mode_debug=self.mode_debug).response()
         else:
@@ -351,4 +360,4 @@ class FaceMaskDetection(Capsule):
 
 
 if "__main__" == __name__:
-    r = RedisPubSubManager()._subscribe(room_id=sys.argv[1])
+    r = RedisWrapper()._subscribe(room_id=sys.argv[1])
