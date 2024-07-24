@@ -9,7 +9,6 @@ import torch
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../'))
 
 from sdks.novavision.src.base.response import Response
-from pydantic import ValidationError
 from sdks.novavision.src.media.image import Image
 from sdks.novavision.src.base.model import Image as ImageModel
 from sdks.novavision.src.base.capsule import Capsule
@@ -20,29 +19,21 @@ from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, C
 
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 from capsules.FaceMaskDetection.src.utils.utils import load_models
-from sdks.novavision.src.base.redis import RedisWrapper
-from sdks.novavision.src.base.app import App
 
 
 class FaceMaskDetection(Capsule):
-    def __init__(self, request, bootstrap={}):
+    def __init__(self, request, bootstrap):
         self.error_list = []
         super().__init__(request)
         self.start_time = datetime.now()
-        self.mode_debug = self.request.data.get("debug", False)
-        if App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-mqtt':
-            if self.mode_debug == False:
-                self.r = RedisWrapper()
-            else:
-                self.r = None
-        else:
-            self.r = None
+        self.debug = self.request.data.get("debug", False)
         self.request.model = PackageModel(**(self.request.data))
+        self.bootstrap = bootstrap
         self.images = self.request.get_param("inputImage")
         self.is_list = Image.is_list(self.images)
         self.device = self.request.get_param("ConfigDevice")
         self.weight_name = self.request.get_param("Weights")
-        self.weightpath = "/storage/" + self.weight_name
+        self.weight_path = "/storage/" + self.weight_name
         device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
         if self.device == "GPU" and device.type == 'cuda:0':
@@ -53,7 +44,7 @@ class FaceMaskDetection(Capsule):
                 self.weight = bootstrap["ModelGPU"][self.weight_name]
         else:
             self.weight = bootstrap["ModelCPU"][self.weight_name]
-
+        self.bootstrap["ConfigCustom"] = self.weight
         self.classes = self.request.get_param("Classes")
         self.draw_bbox = self.request.get_object("DrawBBox")
         self.conf_thres = self.request.get_param("ConfidentThreshold")
@@ -119,7 +110,7 @@ class FaceMaskDetection(Capsule):
                                                    },
                                                    'configLibrary': {
                                                        'name': 'ConfigLibrary',
-                                                       'value': self.weightpath,
+                                                       'value': self.weight_path,
                                                        'type': 'string',
                                                        'field': 'hiddenInput',
                                                        'restart': False
@@ -248,7 +239,7 @@ class FaceMaskDetection(Capsule):
                                                    },
                                                    'configLibrary': {
                                                        'name': 'ConfigLibrary',
-                                                       'value': self.weightpath,
+                                                       'value': self.weight_path,
                                                        'type': 'string',
                                                        'field': 'hiddenInput',
                                                        'restart': False
@@ -310,10 +301,10 @@ class FaceMaskDetection(Capsule):
                        },
                        'uID': '1331112'}
 
-        return Detect(Request(request), self.weight).run()
+        return Detect(Request(request), self.bootstrap).run()
 
     def facemask_inference(self, img):
-        img.value = Image.encode64(img.value, img.mimeType)
+        img = Image.encode64(img)
         output = self.inferYolo(img)
         image_value = (output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
         detect_value = (output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
@@ -326,16 +317,16 @@ class FaceMaskDetection(Capsule):
             data_imgs = []
             output_detection = []
             for img in self.images:
-                img = Image.get_image(img)
+                img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
 
         else:
-            img = Image.get_image(img=self.images, redis_PubSub=self.r, mode_debug=self.mode_debug)
+            img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
             img, detects = self.facemask_inference(img)
             output_detection = detects
-            data_imgs = Image.set_image(img=img, redis_PubSub=self.r, package_uID=self.request.model.uID, mode_debug=self.mode_debug)
+            data_imgs = Image.set_image(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
 
         output_detection_list = output_detection
         imageList = data_imgs
@@ -348,16 +339,15 @@ class FaceMaskDetection(Capsule):
         packageConfigs = PackageConfigs(executor=executor)
         packageModel = PackageModel(configs=packageConfigs)
 
-        if App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-mqtt':
-            if self.mode_debug == True:
-                return Response(model=packageModel, mode_debug=self.mode_debug).response()
-            else:
-                Response(model=packageModel, redis_PubSub=self.r, mode_debug=self.mode_debug).response()
-        elif App.get_app_mode() == 'api' or (App.get_app_mode() == 'runtime' and App.get_type_engine() == 'nv-thrd'):
-            return Response(model=packageModel, mode_debug=self.mode_debug).response()
-        else:
-            print("App mode not supported")
+        return Response(model=packageModel, bootstrap=self.bootstrap, mode_debug=self.debug).response()
 
 
 if "__main__" == __name__:
-    r = RedisWrapper()._subscribe(room_id=sys.argv[1])
+    from sdks.novavision.src.base.application import Application
+    from sdks.novavision.src.base.environment import Environment
+    from sdks.novavision.src.base.redis import MqttClient
+
+    application = Application()
+    environment = Environment()
+    mqtt_client = MqttClient(application=application, environment=environment)
+    mqtt_client._subscribe(sys.argv[1])
