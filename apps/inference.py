@@ -4,6 +4,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__),'../../../'))
 import requests
 import cv2
 import numpy as np
+import base64
 import json
 
 from sdks.novavision.src.media.image import Image as image
@@ -14,8 +15,14 @@ from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs,Co
 
 ENDPOINT_URL = "http://127.0.0.1:8000/api"
 
+
 def inference():
-    image_data = Image(name="image", uID="21212", mimeType="image/jpg", encoding="base64", value=image.encode64(np.asarray(cv2.imread('/opt/project/capsules/FaceMaskDetection/resources/mask8.jpg')).astype(np.float32), 'image/jpg'), type="Image")
+    image = cv2.imread("/opt/project/capsules/PoseEstimation/resources/pose-1.jpg")
+    mimeType = "image/jpg"
+    mimeType = mimeType.split("/")
+    bin = cv2.imencode("." + str(mimeType[1]), image)[1]
+    data = str(base64.b64encode(bin), "utf-8")
+    image_data = Image(name="image", uID="Oeh5oF", mimeType="image/jpg", encoding="base64", value=data, type="Image")
     param_weights = ConfigFaceMaskWeights(value="FaceMaskWeights-yolov5m.pt")
     configWeights = ConfigWeights(value=param_weights)
     c0=ConfigClasses0(value="0")
