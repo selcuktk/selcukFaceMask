@@ -19,7 +19,7 @@ def load_models():
     model = {}
     models = {}
     application = Application()
-    app_param_task = application.get_app_param("FaceMaskDetection", "ConfigExecutor")
+    app_param_task = application.get_app_param(package_name="FaceMaskDetection", param_name="ConfigExecutor")
 
     for i in app_param_task:
         key = str(list(i.keys())[0])
