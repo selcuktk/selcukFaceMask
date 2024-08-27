@@ -16,36 +16,34 @@ output_directory_mask = '/storage/'
 
 
 def load_models():
+    model = {}
     models = {}
-    mode = Application.get_app_mode()
+    application = Application()
+    app_param_task = application.get_app_param("FaceMaskDetection", "ConfigExecutor")
 
-    if mode == 'runtime':
-        model = {}
-        app_param_task = Application.get_app_param("FaceMaskDetection", "ConfigExecutor")
+    for i in app_param_task:
+        key = str(list(i.keys())[0])
+        weights = i[key]['configs']['configWeights']['value']['value']
+        config_device = i[key]['configs']['configDevice']['value']['value']
+        device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
-        for i in app_param_task:
-            key = str(list(i.keys())[0])
-            weights = i[key]['configs']['configWeights']['value']['value']
-            config_device = i[key]['configs']['configDevice']['value']['value']
-            device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
+        if weights == "FaceMaskWeights-yolov5m.pt":
+            if not os.path.exists(weight_mask_path):
+                if Download.download_from_drive(drive_mask_path, output_directory_mask) is not None:
+                    print(f"{'FaceMaskWeights-yolov5m.pt'} model download failed")
 
-            if weights == "FaceMaskWeights-yolov5m.pt":
-                if not os.path.exists(weight_mask_path):
-                    if Download.download_from_drive(drive_mask_path, output_directory_mask) is not None:
-                        print(f"{'FaceMaskWeights-yolov5m.pt'} model download failed")
+            weight_path = f"/storage/{weights}"
 
-                weight_path = f"/storage/{weights}"
-
-            if config_device == "GPU" and device.type == 'cuda:0':
-                half = i[key]['configs']['configDevice']['value']['configHalf']['value']['value']
-                if half:
-                    model[weights] = DetectMultiBackend(weight_path, device=device, fp16=True)
-                    models['ModelGPUHalf'] = model
-                else:
-                    model[weights] = DetectMultiBackend(weight_path, device=device, fp16=False)
-                    models['ModelGPU'] = model
+        if config_device == "GPU" and device.type == 'cuda:0':
+            half = i[key]['configs']['configDevice']['value']['configHalf']['value']['value']
+            if half:
+                model[weights] = DetectMultiBackend(weight_path, device=device, fp16=True)
+                models['ModelGPUHalf'] = model
             else:
-                model[weights] = DetectMultiBackend(weight_path, device=select_device('cpu'), fp16=False)
-                models['ModelCPU'] = model
+                model[weights] = DetectMultiBackend(weight_path, device=device, fp16=False)
+                models['ModelGPU'] = model
+        else:
+            model[weights] = DetectMultiBackend(weight_path, device=select_device('cpu'), fp16=False)
+            models['ModelCPU'] = model
 
     return models

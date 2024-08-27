@@ -17,12 +17,13 @@ ENDPOINT_URL = "http://127.0.0.1:8000/api"
 
 
 def inference():
-    image = cv2.imread("/opt/project/capsules/PoseEstimation/resources/pose-1.jpg")
+    image = cv2.imread("/opt/project/capsules/FaceMaskDetection/resources/mask7.jpg")
     mimeType = "image/jpg"
     mimeType = mimeType.split("/")
     bin = cv2.imencode("." + str(mimeType[1]), image)[1]
     data = str(base64.b64encode(bin), "utf-8")
     image_data = Image(name="image", uID="Oeh5oF", mimeType="image/jpg", encoding="base64", value=data, type="Image")
+
     param_weights = ConfigFaceMaskWeights(value="FaceMaskWeights-yolov5m.pt")
     configWeights = ConfigWeights(value=param_weights)
     c0=ConfigClasses0(value="0")
