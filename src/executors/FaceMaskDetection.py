@@ -49,7 +49,7 @@ class FaceMaskDetection(Capsule):
         self.iou_thres = self.request.get_param("IOUThreshold")
 
     @staticmethod
-    def bootstrap():
+    def bootstrap() -> dict:
         model = load_models()
         return model
 

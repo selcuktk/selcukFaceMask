@@ -5,7 +5,6 @@ import torch
 sys.path.append('/opt/project/capsules/Yolov5/src/lib/yolov5')
 
 from capsules.Yolov5.src.lib.yolov5.models.common import DetectMultiBackend
-
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 from sdks.novavision.src.base.application import Application
 from sdks.novavision.src.base.download import Download
