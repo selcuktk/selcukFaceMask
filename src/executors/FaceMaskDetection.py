@@ -306,8 +306,7 @@ class FaceMaskDetection(Capsule):
         output = self.inferYolo(img)
         image_value = (output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
         detect_value = (output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
-        img = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding,
-                                    value=image_value, type=img.type)
+        img = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding, value=image_value, type=img.type)
         return img, detect_value
 
     def run(self):
@@ -319,17 +318,14 @@ class FaceMaskDetection(Capsule):
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
-
         else:
             img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
             img, detects = self.facemask_inference(img)
             output_detection = detects
             data_imgs = Image.set_image(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
 
-        output_detection_list = output_detection
-        imageList = data_imgs
-        output_image = OutputImage(value=imageList)
-        outputDetections = OutputDetections(value=output_detection_list)
+        output_image = OutputImage(value=data_imgs)
+        outputDetections = OutputDetections(value=output_detection)
         faceMaskOutputs = FaceMaskOutputs(outputImage=output_image, outputDetections=outputDetections)
         faceMaskResponse = FaceMaskResponse(outputs=faceMaskOutputs)
         faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
