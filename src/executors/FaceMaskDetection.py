@@ -333,7 +333,7 @@ class FaceMaskDetection(Capsule):
         packageConfigs = PackageConfigs(executor=executor)
         packageModel = PackageModel(configs=packageConfigs)
 
-        return Response(model=packageModel, bootstrap=self.bootstrap, mode_debug=self.debug).response()
+        return Response(model=packageModel, bootstrap=self.bootstrap, debug=self.debug).response()
 
 
 if "__main__" == __name__:
