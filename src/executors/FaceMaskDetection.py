@@ -314,15 +314,15 @@ class FaceMaskDetection(Capsule):
             data_imgs = []
             output_detection = []
             for img in self.images:
-                img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
+                img = Image.get_frame(img=self.images, bootstrap=self.bootstrap)
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
         else:
-            img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
+            img = Image.get_frame(img=self.images, bootstrap=self.bootstrap)
             img, detects = self.facemask_inference(img)
             output_detection = detects
-            data_imgs = Image.set_image(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
+            data_imgs = Image.set_frame(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
 
         output_image = OutputImage(value=data_imgs)
         outputDetections = OutputDetections(value=output_detection)
