@@ -18,13 +18,16 @@ def load_models():
     model = {}
     models = {}
     application = Application()
+
+    device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
+    models['device'] = device
+
     app_param_task = application.get_app_param(package_name="FaceMaskDetection", param_name="ConfigExecutor")
 
     for i in app_param_task:
         key = str(list(i.keys())[0])
         weights = i[key]['configs']['configWeights']['value']['value']
         config_device = i[key]['configs']['configDevice']['value']['value']
-        device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
         if weights == "FaceMaskWeights-yolov5m.pt":
             if not os.path.exists(weight_mask_path):
