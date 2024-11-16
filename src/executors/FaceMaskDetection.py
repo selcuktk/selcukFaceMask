@@ -25,6 +25,7 @@ class FaceMaskDetection(Capsule):
         super().__init__(request)
         self.start_time = datetime.now()
         self.debug = self.request.data.get("debug", False)
+        self.flowUID = self.request.data.get("flowUID", None)
         self.request.model = PackageModel(**(self.request.data))
         self.device = self.request.get_param("ConfigDevice")
         self.select_device = bootstrap["device"]
@@ -108,12 +109,14 @@ class FaceMaskDetection(Capsule):
             data_imgs = []
             output_detection = []
             for img in self.images:
-                img = Image.get_frame(img=self.images, bootstrap=self.bootstrap)
+                img = Image.get_frame(img=img, bootstrap=self.bootstrap)
+                if not img: return None
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
         else:
             img = Image.get_frame(img=self.images, bootstrap=self.bootstrap)
+            if not img: return None
             img, detects = self.facemask_inference(img)
             output_detection = detects
             data_imgs = Image.set_frame(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
@@ -125,7 +128,7 @@ class FaceMaskDetection(Capsule):
         faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
         executor = ConfigExecutor(value=faceMaskExecutor)
         packageConfigs = PackageConfigs(executor=executor)
-        packageModel = PackageModel(configs=packageConfigs)
+        packageModel = PackageModel(configs=packageConfigs, flowUID=self.flowUID)
 
         print(f"Start :", self.start_time.strftime("%Y-%m-%d %H:%M:%S:%f")[:-3])
         self.now = datetime.now()
