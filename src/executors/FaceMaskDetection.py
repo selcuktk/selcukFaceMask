@@ -1,24 +1,22 @@
-import json
 
 import numpy as np
 import sys
 import os
 from datetime import datetime
 import torch
-
+sys.path.append('/opt/project/capsules/Yolov5/src/lib/yolov5')
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../'))
-
+from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, ConfigExecutor, PackageModel, \
+    OutputImage, OutputDetections, FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse, Detection
 from sdks.novavision.src.base.response import Response
 from sdks.novavision.src.media.image import Image
 from sdks.novavision.src.base.model import Image as ImageModel
 from sdks.novavision.src.base.capsule import Capsule
-from capsules.Yolov5.src.executors.Detect import Detect
-from sdks.novavision.src.base.request import Request
-from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, ConfigExecutor, PackageModel, \
-    OutputImage, OutputDetections, FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse
-
-from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
+from sdks.novavision.src.base.model import BoundingBox
+from capsules.Yolov5.src.classes.yolov5_detect import Yolov5Detect
 from capsules.FaceMaskDetection.src.utils.utils import load_models
+from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
+
 
 
 class FaceMaskDetection(Capsule):
@@ -27,16 +25,23 @@ class FaceMaskDetection(Capsule):
         super().__init__(request)
         self.start_time = datetime.now()
         self.debug = self.request.data.get("debug", False)
+        self.flowUID = self.request.data.get("flowUID", None)
         self.request.model = PackageModel(**(self.request.data))
-        self.bootstrap = bootstrap
-        self.images = self.request.get_param("inputImage")
-        self.is_list = Image.is_list(self.images)
         self.device = self.request.get_param("ConfigDevice")
+        self.select_device = bootstrap["device"]
+        self.bootstrap = bootstrap
+        self.load_parameters(bootstrap)
+        self.images = self.request.get_param("inputImage")
+        self.conf_thres = self.request.get_param("ConfidentThreshold")
+        self.iou_thres = self.request.get_param("IOUThreshold")
+        self.is_list = Image.is_list(self.images)
+
+
+    def load_parameters(self, bootstrap):
         self.weight_name = self.request.get_param("Weights")
         self.weight_path = "/storage/" + self.weight_name
-        device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
-        if self.device == "GPU" and device.type == 'cuda:0':
+        if self.device == "GPU" and self.select_device.type == 'cuda:0':
             self.half = self.request.get_param("Half")
             if self.half:
                 self.weight = bootstrap["ModelGPUHalf"][self.weight_name]
@@ -44,302 +49,92 @@ class FaceMaskDetection(Capsule):
                 self.weight = bootstrap["ModelGPU"][self.weight_name]
         else:
             self.weight = bootstrap["ModelCPU"][self.weight_name]
-        self.bootstrap["ConfigCustom"] = self.weight
-        self.classes = self.request.get_param("Classes")
-        self.draw_bbox = self.request.get_object("DrawBBox")
-        self.conf_thres = self.request.get_param("ConfidentThreshold")
-        self.iou_thres = self.request.get_param("IOUThreshold")
+
 
     @staticmethod
-    def bootstrap():
+    def bootstrap() -> dict:
         model = load_models()
         return model
 
-    def inferYolo(self, img):
-        if self.device == "GPU":
-            request = {'type': 'capsule',
-                       'name': 'Yolov5',
-                       'configs': {
-                           'executor': {
-                               'name': 'ConfigExecutor',
-                               'value': {
-                                   'name': 'Detect',
-                                   'value': {
-                                       'inputs': {
-                                           'inputImage': {
-                                               'name': 'inputImage',
-                                               'value': {
-                                                   'name': img.name,
-                                                   'uID': img.uID,
-                                                   'mimeType': img.mimeType,
-                                                   'encoding': img.encoding,
-                                                   'value': img.value,
-                                                   'r_key': img.r_key,
-                                                   'type': img.type},
-                                               'type': 'object'}
-                                       },
-                                       'configs': {
-                                           'configWeights': {
-                                               'name': 'Weights',
-                                               'value': {
-                                                   'name': 'ConfigCustom',
-                                                   'value': 'ConfigCustom',
-                                                   'type': 'string',
-                                                   'field': 'option',
-                                                   'restart': False,
-                                                   'customFieldStorage': {
-                                                       'name': 'storageid',
-                                                       'value': 'storageid',
-                                                       'type': 'object',
-                                                       'field': 'option',
-                                                       'restart': False,
-                                                       'storageID': {
-                                                           'name': 'Id',
-                                                           'value': '252',
-                                                           'type': 'string',
-                                                           'field': 'filePicker',
-                                                           'restart': False
-                                                       },
-                                                       'storageAccess': {
-                                                           'name': 'Access',
-                                                           'value': 'k40SygDWcgPaS3vtij3d8cRRsz8uQyhf',
-                                                           'type': 'string',
-                                                           'field': 'textInput',
-                                                           'restart': False
-                                                       }
-                                                   },
-                                                   'configLibrary': {
-                                                       'name': 'ConfigLibrary',
-                                                       'value': self.weight_path,
-                                                       'type': 'string',
-                                                       'field': 'hiddenInput',
-                                                       'restart': False
-                                                   }
-                                               },
-                                               'type': 'object',
-                                               'field': 'dependentDropdownlist',
-                                               'restart': True
-                                           },
-                                           'configClasses': {
-                                               'name': 'Classes',
-                                               'value': self.classes,
-                                               'type': 'object',
-                                               'field': 'selectBox',
-                                               'restart': False
-                                           },
-                                           'configDevice': {
-                                               'name': 'ConfigDevice',
-                                               'value': {
-                                                   'name': 'ConfigDeviceGPU',
-                                                   'value': self.device,
-                                                   'type': 'string',
-                                                   'field': 'option',
-                                                   'restart': False,
-                                                   'configHalf': {
-                                                       'name': 'Half',
-                                                       'value': {
-                                                           'name': 'True',
-                                                           'value': self.request.get_param("Half"),
-                                                           'type': 'bool',
-                                                           'field': 'option',
-                                                           'restart': False
-                                                       },
-                                                       'type': 'object',
-                                                       'field': 'dropdownlist',
-                                                       'restart': True
-                                                   }
-                                               },
-                                               'type': 'object',
-                                               'field': 'dependentDropdownlist',
-                                               'restart': True
-                                           },
-                                           'configDrawBBox': {
-                                               'name': 'DrawBBox',
-                                               'value': self.draw_bbox,
-                                               'type': 'object',
-                                               'field': 'dropdownlist',
-                                               'restart': False
-                                           },
-                                           'configConfidentThreshold': {
-                                               'name': 'ConfidentThreshold',
-                                               'value': self.conf_thres,
-                                               'type': 'number',
-                                               'field': 'textInput',
-                                               'restart': False
-                                           },
-                                           'configIOUThreshold': {
-                                               'name': 'IOUThreshold',
-                                               'value': self.iou_thres,
-                                               'type': 'number',
-                                               'field': 'textInput',
-                                               'restart': False
-                                           }
-                                       }
-                                   },
-                                   'type': 'object',
-                                   'field': 'option',
-                                   'restart': False},
-                               'type': 'executor',
-                               'field': 'dependentDropdownlist',
-                               'restart': True}
-                       },
-                       'uID': '1331112'}
-
+    def infer(self, img):
+        if self.device == "GPU" and self.select_device.type == 'cuda:0':
+            yolo_v5 = Yolov5Detect(weights=self.weight_path,
+                                   source=None,
+                                   device=str(self.select_device),
+                                   conf_thres=self.conf_thres,
+                                   iou_thres=self.iou_thres,
+                                   half=self.half)
         else:
-            request = {'type': 'capsule',
-                       'name': 'Yolov5',
-                       'configs': {
-                           'executor': {
-                               'name': 'ConfigExecutor',
-                               'value': {
-                                   'name': 'Detect',
-                                   'value': {
-                                       'inputs': {
-                                           'inputImage': {
-                                               'name': 'inputImage',
-                                               'value': {
-                                                   'name': img.name,
-                                                   'uID': img.uID,
-                                                   'mimeType': img.mimeType,
-                                                   'encoding': img.encoding,
-                                                   'value': img.value,
-                                                   'r_key': img.r_key,
-                                                   'type': img.type},
-                                               'type': 'object'}
-                                       },
-                                       'configs': {
-                                           'configWeights': {
-                                               'name': 'Weights',
-                                               'value': {
-                                                   'name': 'ConfigCustom',
-                                                   'value': 'ConfigCustom',
-                                                   'type': 'string',
-                                                   'field': 'option',
-                                                   'restart': False,
-                                                   'customFieldStorage': {
-                                                       'name': 'storageid',
-                                                       'value': 'storageid',
-                                                       'type': 'object',
-                                                       'field': 'option',
-                                                       'restart': False,
-                                                       'storageID': {
-                                                           'name': 'Id',
-                                                           'value': '252',
-                                                           'type': 'string',
-                                                           'field': 'filePicker',
-                                                           'restart': False
-                                                       },
-                                                       'storageAccess': {
-                                                           'name': 'Access',
-                                                           'value': 'k40SygDWcgPaS3vtij3d8cRRsz8uQyhf',
-                                                           'type': 'string',
-                                                           'field': 'textInput',
-                                                           'restart': False
-                                                       }
-                                                   },
-                                                   'configLibrary': {
-                                                       'name': 'ConfigLibrary',
-                                                       'value': self.weight_path,
-                                                       'type': 'string',
-                                                       'field': 'hiddenInput',
-                                                       'restart': False
-                                                   }
-                                               },
-                                               'type': 'object',
-                                               'field': 'dependentDropdownlist',
-                                               'restart': True
-                                           },
-                                           'configClasses': {
-                                               'name': 'Classes',
-                                               'value': self.classes,
-                                               'type': 'object',
-                                               'field': 'selectBox',
-                                               'restart': False
-                                           },
-                                           'configDevice': {
-                                               'name': 'ConfigDevice',
-                                               'value': {
-                                                   'name': 'ConfigDeviceCPU',
-                                                   'value': self.device,
-                                                   'type': 'string',
-                                                   'field': 'option',
-                                                   'restart': False
-                                               },
-                                               'type': 'object',
-                                               'field': 'dependentDropdownlist',
-                                               'restart': True
-                                           },
-                                           'configDrawBBox': {
-                                               'name': 'DrawBBox',
-                                               'value': self.draw_bbox,
-                                               'type': 'object',
-                                               'field': 'dropdownlist',
-                                               'restart': False
-                                           },
-                                           'configConfidentThreshold': {
-                                               'name': 'ConfidentThreshold',
-                                               'value': self.conf_thres,
-                                               'type': 'number',
-                                               'field': 'textInput',
-                                               'restart': False
-                                           },
-                                           'configIOUThreshold': {
-                                               'name': 'IOUThreshold',
-                                               'value': self.iou_thres,
-                                               'type': 'number',
-                                               'field': 'textInput',
-                                               'restart': False
-                                           }
-                                       }
-                                   },
-                                   'type': 'object',
-                                   'field': 'option',
-                                   'restart': False},
-                               'type': 'executor',
-                               'field': 'dependentDropdownlist',
-                               'restart': True}
-                       },
-                       'uID': '1331112'}
+            yolo_v5 = Yolov5Detect(weights=self.weight_path,
+                                   source=None,
+                                   device=str(select_device('cpu')),
+                                   conf_thres=float(self.conf_thres),
+                                   iou_thres=float(self.iou_thres))
 
-        return Detect(Request(request), self.bootstrap).run()
+        yolo_v5.load_weights(self)
+        yolo_v5.source = img
+        output, names, im = yolo_v5.run()
+
+        return output, names, im
+
+    def output_result(self, output, names, img_uid):
+        output = output[0].numpy()
+        detection_list = []
+        for i in range(0, len(output)):
+            bbox = BoundingBox(
+                left=output[i][0],
+                top=output[i][1],
+                width=output[i][2] - output[i][0],
+                height=output[i][3] - output[i][1]
+            )
+            newdetect = Detection(
+                boundingBox=bbox,
+                confidence=output[i][4],
+                classLabel=names[(int(output[i][5]))],
+                classId=int(output[i][5]),
+                imgUID=img_uid
+            )
+            detection_list.append(newdetect)
+        return detection_list
 
     def facemask_inference(self, img):
-        img = Image.encode64(img)
-        output = self.inferYolo(img)
-        image_value = (output['configs']['executor']['value']['value']['outputs']['outputImage']['value']['value'])
-        detect_value = (output['configs']['executor']['value']['value']['outputs']['outputDetections']['value'])
-        img = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding,
-                                    value=image_value, type=img.type)
-        return img, detect_value
+        output, names, im = self.infer(np.array(img.value))
+        output_detection_list = self.output_result(output, names, img.uID)
+        image = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding, value=img.value,
+                           type=img.type)
+        return image, output_detection_list
 
     def run(self):
         if (self.is_list):
             data_imgs = []
             output_detection = []
             for img in self.images:
-                img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
+                img = Image.get_frame(img=img, bootstrap=self.bootstrap)
+                if not img: return None
                 img, detects = self.facemask_inference(img)
                 output_detection.extend(detects)
                 data_imgs.append(img)
-
         else:
-            img = Image.get_image(img=self.images, bootstrap=self.bootstrap)
+            img = Image.get_frame(img=self.images, bootstrap=self.bootstrap)
+            if not img: return None
             img, detects = self.facemask_inference(img)
             output_detection = detects
-            data_imgs = Image.set_image(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
+            data_imgs = Image.set_frame(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
 
-        output_detection_list = output_detection
-        imageList = data_imgs
-        output_image = OutputImage(value=imageList)
-        outputDetections = OutputDetections(value=output_detection_list)
+        output_image = OutputImage(value=data_imgs)
+        outputDetections = OutputDetections(value=output_detection)
         faceMaskOutputs = FaceMaskOutputs(outputImage=output_image, outputDetections=outputDetections)
         faceMaskResponse = FaceMaskResponse(outputs=faceMaskOutputs)
         faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
         executor = ConfigExecutor(value=faceMaskExecutor)
         packageConfigs = PackageConfigs(executor=executor)
-        packageModel = PackageModel(configs=packageConfigs)
+        packageModel = PackageModel(configs=packageConfigs, flowUID=self.flowUID)
 
-        return Response(model=packageModel, bootstrap=self.bootstrap, mode_debug=self.debug).response()
+        print(f"Start :", self.start_time.strftime("%Y-%m-%d %H:%M:%S:%f")[:-3])
+        self.now = datetime.now()
+        print(f"Stop :", self.now.strftime("%Y-%m-%d %H:%M:%S:%f")[:-3], '\n\n')
+
+        return Response(model=packageModel, bootstrap=self.bootstrap, debug=self.debug).response()
 
 
 if "__main__" == __name__:

@@ -51,39 +51,6 @@ class OutputDetections(Output):
         title = "Detections"
 
 
-class ConfigDrawBBoxTrue(Config):
-    name: Literal["True"] = "True"
-    value: Literal[True] = True
-    type: Literal["bool"] = "bool"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "Enable"
-
-
-class ConfigDrawBBoxFalse(Config):
-    name: Literal["False"] = "False"
-    value: Literal[False] = False
-    type: Literal["bool"] = "bool"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "Disable"
-
-
-class ConfigDrawBBox(Config):
-    """
-        Rectangular boxes will be drawn around the detected objects in image if enabled.
-    """
-    name: Literal["DrawBBox"] = "DrawBBox"
-    value: Union[ConfigDrawBBoxTrue, ConfigDrawBBoxFalse]
-    type: Literal["object"] = "object"
-    field: Literal["dropdownlist"] = "dropdownlist"
-
-    class Config:
-        title = "Draw BBox"
-
-
 class ConfigFaceMaskWeights(Config):
     name: Literal["FaceMaskWeights"] = "FaceMaskWeights"
     value: Literal["FaceMaskWeights-yolov5m.pt"] = "FaceMaskWeights-yolov5m.pt"
@@ -102,46 +69,6 @@ class ConfigWeights(Config):
 
     class Config:
         title = "Weights"
-
-
-class ConfigClasses2(Config):
-    name: Literal["Improper Mask"] = "Improper Mask"
-    value: Literal["2"] = "2"
-    type: Literal["string"] = "string"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "improper_mask"
-
-
-class ConfigClasses1(Config):
-    name: Literal["No mask"] = "No mask"
-    value: Literal["1"] = "1"
-    type: Literal["string"] = "string"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "no_mask"
-
-
-class ConfigClasses0(Config):
-    name: Literal["Proper Mask"] = "Proper Mask"
-    value: Literal["0"] = "0"
-    type: Literal["string"] = "string"
-    field: Literal["option"] = "option"
-
-    class Config:
-        title = "proper_mask"
-
-
-class ConfigClasses(Config):
-    name: Literal["Classes"] = "Classes"
-    value: List[Union[ConfigClasses0, ConfigClasses1, ConfigClasses2]]
-    type: Literal["object"] = "object"
-    field: Literal["selectBox"] = "selectBox"
-
-    class Config:
-        title = "Classes"
 
 
 class ConfigConfidentThreshold(Config):
@@ -243,9 +170,7 @@ class FaceMaskInputs(Inputs):
 
 class FaceMaskConfigs(Configs):
     configWeights: ConfigWeights
-    configClasses: ConfigClasses
     configDevice: ConfigDevice
-    configDrawBBox: ConfigDrawBBox
     configConfidentThreshold: ConfigConfidentThreshold
     configIOUThreshold: ConfigIOUThreshold
 
