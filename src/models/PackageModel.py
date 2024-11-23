@@ -1,141 +1,188 @@
-import numbers
-
 from pydantic import Field, validator
-from typing import List, Optional, Union, Any, Dict,Literal
+from typing import List, Optional, Union, Any, Dict, Literal
+from sdks.novavision.src.base.model import Detection, Package, Param, Inputs, Configs, Outputs, Response, \
+    Request, Output, Input, Config, Image
 
-from sdks.novavision.src.base.model import Package, Executor, ImageList, Param, Inputs, Configs, Outputs, Response, Request
+
+class InputImage(Input):
+    name: Literal["inputImage"] = "inputImage"
+    value: Union[List[Image],Image]
+    type = "object"
+
+    @validator("type", pre=True, always=True)
+    def set_type_based_on_value(cls, value, values):
+        value = values.get('value')
+        if isinstance(value, Image):
+            return "object"
+        elif isinstance(value, list):
+            return "list"
+
+    class Config:
+        title = "Images"
 
 
-class InputImage(Param):
-    name: Literal["InputImage"] = "InputImage"
-    value: ImageList
-    type: Literal["imageList"] = "imageList"
-    field: Literal["img"] = "img"
+class OutputImage(Output):
+    name: Literal["outputImage"] = "outputImage"
+    value: Union[List[Image],Image]
+    type = "object"
 
-class ImageData(Param):
-    name: Literal["Imagedata"] = "Imagedata"
-    value: List
-    type: Literal["Imagedata"] = "Imagedata"
-    field: Literal["data"] = "data"
+    @validator("type", pre=True, always=True)
+    def set_type_based_on_value(cls, value, values):
+        value = values.get('value')
+        if isinstance(value, Image):
+            return "object"
+        elif isinstance(value, list):
+            return "list"
 
-class OutputData(Param):
-    name: Literal["OutputData"] = "OutputData"
-    value: ImageData
+    class Config:
+        title = "Images"
+
+
+class Detection(Detection):
+    imgUID: str
+
+
+class OutputDetections(Output):
+    name: Literal["outputDetections"] = "outputDetections"
+    value: List[Detection]
     type: Literal["list"] = "list"
-    field: Literal["data"] = "data"
+
+    class Config:
+        title = "Detections"
 
 
-class configTypeSegmentation(Param):
-    name: Literal["segmentation"] = "segmentation"
-    value: Literal["segmentation"] = "segmentation"
+class ConfigFaceMaskWeights(Config):
+    name: Literal["FaceMaskWeights"] = "FaceMaskWeights"
+    value: Literal["FaceMaskWeights-yolov5m.pt"] = "FaceMaskWeights-yolov5m.pt"
     type: Literal["string"] = "string"
     field: Literal["option"] = "option"
 
-
-
-class ConfigType(Param):
-    name: Literal["configType"] = "configType"
-    value:Union[configTypeSegmentation]
-    type: Literal["object"] = "object"
-    field: Literal["dependentDropdownlist"] = "dependentDropdownlist"
-
-
-
-class SegmentationInputs(Inputs):
-    inputImage: InputImage
-    value: str
-    type: Literal["object"] = "object"
-    field: Literal["input"] = "input"
-
-
-class SegmentationConfigs(Configs):
-    configType: ConfigType
-    value: str = "Configs"
-    type: Literal["object"] = "object"
-    field: Literal["config"] = "config"
-
-
-class SegmentationOutputs(Outputs):
-    OutputData: OutputData
-    type: Literal["object"] = "object"
-    field: Literal["output"] = "output"
-
-
-
-
-class SegmentationRequest(Request):
-    inputs: Optional[SegmentationInputs]
-    configs: SegmentationConfigs
     class Config:
-        schema_extra = {
-            "target": "configs"
-        }
+        title = "FaceMaskWeights-yolov5m.pt"
 
 
-class SegmentationResponse(Response):
-    outputs: SegmentationOutputs
-
-
-
-class SegmentationExecutor(Executor):
-    name = "Segmentation"
-    value: Union[SegmentationRequest, SegmentationResponse]
-    type: Literal["Segmentation"] = "Segmentation"
-    field: Literal["executor"] = "executor"
+class ConfigWeights(Config):
+    name: Literal["Weights"] = "Weights"
+    value: Union[ConfigFaceMaskWeights]
+    type: Literal["object"] = "object"
+    field: Literal["dropdownlist"] = "dropdownlist"
 
     class Config:
-        schema_extra = {
-            "target": {
-                "value": 0
-            }
-        }
+        title = "Weights"
 
 
-class TrainOutputs(Outputs):
-    OutputData: OutputData
-    type: Literal["object"] = "object"
-    field: Literal["output"] = "output"
-
-
-class TrainResponse(Response):
-    outputs: TrainOutputs
-
-class BatchSize(Param):
-    name: Literal["BatchSize"] = "BatchSize"
-    value: int = Field(ge=1, le=100)
+class ConfigConfidentThreshold(Config):
+    """
+    (0.0-1.0) Represents the confidence threshold used for faceMask detection.
+    """
+    name: Literal["ConfidentThreshold"] = "ConfidentThreshold"
+    value: float = Field(default=0.3, ge=0, le=1)
     type: Literal["number"] = "number"
     field: Literal["textInput"] = "textInput"
 
-class Path(Param):
-    name: Literal["path"] = "path"
-    value: str
-    type: Literal["string"] = "string"
+    class Config:
+        title = "Confident Threshold"
+
+
+class ConfigIOUThreshold(Config):
+    """
+    (0.0-1.0) Represents the overlap threshold value.
+    """
+    name: Literal["IOUThreshold"] = "IOUThreshold"
+    value: float = Field(default=0.3, ge=0, le=1)
+    type: Literal["number"] = "number"
     field: Literal["textInput"] = "textInput"
 
-class ConfigPath(Param):
-    name: Literal["configPath"] = "configPath"
-    value: Union[Path]
-    type: Literal["object"] = "object"
+    class Config:
+        title = "IOU Threshold"
+
+
+class ConfigHalfTrue(Config):
+    name: Literal["True"] = "True"
+    value: Literal[True] = True
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
+    class Config:
+        title = "Enable"
 
-class ConfigBatchSize(Param):
-    name: Literal["ConfigBatchSize"] = "ConfigBatchSize"
-    value: Union[BatchSize]
-    type: Literal["object"] = "object"
+
+class ConfigHalfFalse(Config):
+    name: Literal["False"] = "False"
+    value: Literal[False] = False
+    type: Literal["bool"] = "bool"
     field: Literal["option"] = "option"
 
+    class Config:
+        title = "Disable"
 
-class TrainConfigs(Configs):
-    configPath: ConfigPath
-    BatchSize: ConfigBatchSize
-    value: str = "Configs"
+
+class ConfigHalf(Config):
+    name: Literal["Half"] = "Half"
+    value: Union[ConfigHalfTrue, ConfigHalfFalse]
     type: Literal["object"] = "object"
-    field: Literal["config"] = "config"
+    field: Literal["dropdownlist"] = "dropdownlist"
+    restart: Literal[True] = True
+
+    class Config:
+        title = "Half"
 
 
-class TrainRequest(Request):
-    configs: TrainConfigs
+class ConfigDeviceGPU(Config):
+    name: Literal["ConfigDeviceGPU"] = "ConfigDeviceGPU"
+    configHalf: ConfigHalf
+    value: Literal["GPU"] = "GPU"
+    type: Literal["string"] = "string"
+    field: Literal["option"] = "option"
+
+    class Config:
+        title = "GPU"
+
+
+class ConfigDeviceCPU(Config):
+    name: Literal["ConfigDeviceCPU"] = "ConfigDeviceCPU"
+    value: Literal["CPU"] = "CPU"
+    type: Literal["string"] = "string"
+    field: Literal["option"] = "option"
+
+    class Config:
+        title = "CPU"
+
+
+class ConfigDevice(Config):
+    """
+        It refers to whether the model should run on a CPU or a GPU.
+        You can select the device type for inference or training process.
+    """
+    name: Literal["ConfigDevice"] = "ConfigDevice"
+    value: Union[ConfigDeviceCPU, ConfigDeviceGPU]
+    type: Literal["object"] = "object"
+    field: Literal["dependentDropdownlist"] = "dependentDropdownlist"
+    restart: Literal[True] = True
+
+    class Config:
+        title = "Device"
+
+
+class FaceMaskInputs(Inputs):
+    inputImage: InputImage
+
+
+class FaceMaskConfigs(Configs):
+    configWeights: ConfigWeights
+    configDevice: ConfigDevice
+    configConfidentThreshold: ConfigConfidentThreshold
+    configIOUThreshold: ConfigIOUThreshold
+
+
+class FaceMaskOutputs(Outputs):
+    outputImage: OutputImage
+    outputDetections: OutputDetections
+
+
+class FaceMaskRequest(Request):
+    inputs: Optional[FaceMaskInputs]
+    configs: FaceMaskConfigs
 
     class Config:
         schema_extra = {
@@ -143,43 +190,44 @@ class TrainRequest(Request):
         }
 
 
-class TrainExecutor(Executor):
-    name = "Train"
-    value: Union[TrainRequest, TrainResponse]
-    type: Literal["Train"] = "Train"
-    field: Literal["executor"] = "executor"
+class FaceMaskResponse(Response):
+    outputs: FaceMaskOutputs
+
+
+class FaceMaskExecutor(Config):
+    name: Literal["FaceMaskDetection"] = "FaceMaskDetection"
+    value: Union[FaceMaskRequest, FaceMaskResponse]
+    type: Literal["object"] = "object"
+    field: Literal["option"] = "option"
 
     class Config:
+        title = "Face Mask"
         schema_extra = {
             "target": {
                 "value": 0
             }
         }
 
-class PackageExecutor(Executor):
-    name = "executor"
-    value: Union[SegmentationExecutor,TrainExecutor]
-    type:Literal["executor"] = "executor"
+
+class ConfigExecutor(Config):
+    name: Literal["ConfigExecutor"] = "ConfigExecutor"
+    value: Union[FaceMaskExecutor]
+    type: Literal["executor"] = "executor"
     field: Literal["dependentDropdownlist"] = "dependentDropdownlist"
 
-
-
-class PackageModel(Package):
-    type = "capsule"
-    name = "Segmentation"
-    uID = "1221112"
-    executor: PackageExecutor
-    field: Literal["executor"] = "executor"
-
     class Config:
+        title = "Task"
         schema_extra = {
-            "target": "executor"
+            "target": "value"
         }
 
 
-class RequestModel(Request):
-    package: PackageModel
+class PackageConfigs(Configs):
+    executor: ConfigExecutor
 
 
-class ResponseModel(Response):
-    package: PackageModel
+class PackageModel(Package):
+    configs: PackageConfigs
+    type: Literal["capsule"] = "capsule"
+    name: Literal["FaceMaskDetection"] = "FaceMaskDetection"
+    uID = "1331112"
