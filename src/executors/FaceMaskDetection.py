@@ -1,41 +1,35 @@
 
-import numpy as np
-import sys
 import os
-from datetime import datetime
-import torch
+import sys
+import numpy as np
+
 sys.path.append('/opt/project/capsules/Yolov5/src/lib/yolov5')
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../'))
-from capsules.FaceMaskDetection.src.models.PackageModel import PackageConfigs, ConfigExecutor, PackageModel, \
-    OutputImage, OutputDetections, FaceMaskOutputs, FaceMaskExecutor, FaceMaskResponse, Detection
-from sdks.novavision.src.base.response import Response
+
 from sdks.novavision.src.media.image import Image
-from sdks.novavision.src.base.model import Image as ImageModel
 from sdks.novavision.src.base.capsule import Capsule
+from sdks.novavision.src.base.response import Response
 from sdks.novavision.src.base.model import BoundingBox
+from sdks.novavision.src.helper.executor import Executor
+from sdks.novavision.src.base.model import Image as ImageModel
 from capsules.Yolov5.src.classes.yolov5_detect import Yolov5Detect
 from capsules.FaceMaskDetection.src.utils.utils import load_models
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
-
+from capsules.FaceMaskDetection.src.models.PackageModel import PackageModel,Detection
+from capsules.FaceMaskDetection.src.utils.response import build_response_detector
 
 
 class FaceMaskDetection(Capsule):
     def __init__(self, request, bootstrap):
-        self.error_list = []
         super().__init__(request)
-        self.start_time = datetime.now()
-        self.debug = self.request.data.get("debug", False)
-        self.flowUID = self.request.data.get("flowUID", None)
         self.request.model = PackageModel(**(self.request.data))
-        self.device = self.request.get_param("ConfigDevice")
         self.select_device = bootstrap["device"]
-        self.bootstrap = bootstrap
-        self.load_parameters(bootstrap)
+        self.initialize_request_data(request=request, bootstrap=bootstrap)
+        self.device = self.request.get_param("ConfigDevice")
         self.images = self.request.get_param("inputImage")
         self.conf_thres = self.request.get_param("ConfidentThreshold")
         self.iou_thres = self.request.get_param("IOUThreshold")
-        self.is_list = Image.is_list(self.images)
-
+        self.load_parameters(bootstrap)
 
     def load_parameters(self, bootstrap):
         self.weight_name = self.request.get_param("Weights")
@@ -49,7 +43,6 @@ class FaceMaskDetection(Capsule):
                 self.weight = bootstrap["ModelGPU"][self.weight_name]
         else:
             self.weight = bootstrap["ModelCPU"][self.weight_name]
-
 
     @staticmethod
     def bootstrap() -> dict:
@@ -74,7 +67,6 @@ class FaceMaskDetection(Capsule):
         yolo_v5.load_weights(self)
         yolo_v5.source = img
         output, names, im = yolo_v5.run()
-
         return output, names, im
 
     def output_result(self, output, names, img_uid):
@@ -105,44 +97,13 @@ class FaceMaskDetection(Capsule):
         return image, output_detection_list
 
     def run(self):
-        if (self.is_list):
-            data_imgs = []
-            output_detection = []
-            for img in self.images:
-                img = Image.get_frame(img=img, bootstrap=self.bootstrap)
-                if not img: return None
-                img, detects = self.facemask_inference(img)
-                output_detection.extend(detects)
-                data_imgs.append(img)
-        else:
-            img = Image.get_frame(img=self.images, bootstrap=self.bootstrap)
-            if not img: return None
-            img, detects = self.facemask_inference(img)
-            output_detection = detects
-            data_imgs = Image.set_frame(img=img, package_uID=self.request.model.uID, bootstrap=self.bootstrap)
-
-        output_image = OutputImage(value=data_imgs)
-        outputDetections = OutputDetections(value=output_detection)
-        faceMaskOutputs = FaceMaskOutputs(outputImage=output_image, outputDetections=outputDetections)
-        faceMaskResponse = FaceMaskResponse(outputs=faceMaskOutputs)
-        faceMaskExecutor = FaceMaskExecutor(value=faceMaskResponse)
-        executor = ConfigExecutor(value=faceMaskExecutor)
-        packageConfigs = PackageConfigs(executor=executor)
-        packageModel = PackageModel(configs=packageConfigs, flowUID=self.flowUID)
-
-        print(f"Start :", self.start_time.strftime("%Y-%m-%d %H:%M:%S:%f")[:-3])
-        self.now = datetime.now()
-        print(f"Stop :", self.now.strftime("%Y-%m-%d %H:%M:%S:%f")[:-3], '\n\n')
-
-        return Response(model=packageModel, bootstrap=self.bootstrap, debug=self.debug).response()
+        img = Image.get_frame(img=self.images,redis_db=self.redis_db)
+        if not img: return None
+        self.image, self.detection = self.facemask_inference(img)
+        self.image = Image.set_frame(img=self.image, package_uID=self.uID, redis_db=self.redis_db)
+        packageModel = build_response_detector(context=self)
+        return Response(model=packageModel, bootstrap=self.bootstrap).response()
 
 
 if "__main__" == __name__:
-    from sdks.novavision.src.base.application import Application
-    from sdks.novavision.src.base.environment import Environment
-    from sdks.novavision.src.base.redis import MqttClient
-
-    application = Application()
-    environment = Environment()
-    mqtt_client = MqttClient(application=application, environment=environment)
-    mqtt_client._subscribe(sys.argv[1])
+    Executor(sys.argv[1]).run()
