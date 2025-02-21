@@ -67,7 +67,7 @@ class FaceMaskDetection(Capsule):
         yolo_v5.load_weights(self)
         yolo_v5.source = img
         output, names, im = yolo_v5.run()
-        return output, names, im
+        return output, names
 
     def output_result(self, output, names, img_uid):
         output = output[0].numpy()
@@ -90,17 +90,14 @@ class FaceMaskDetection(Capsule):
         return detection_list
 
     def facemask_inference(self, img):
-        output, names, im = self.infer(np.array(img.value))
+        output, names = self.infer(np.array(img.value))
         output_detection_list = self.output_result(output, names, img.uID)
-        image = ImageModel(name=img.name, uID=img.uID, mimeType=img.mimeType, encoding=img.encoding, value=img.value,
-                           type=img.type)
-        return image, output_detection_list
+        return output_detection_list
 
     def run(self):
         img = Image.get_frame(img=self.images,redis_db=self.redis_db)
         if not img: return None
-        self.image, self.detection = self.facemask_inference(img)
-        self.image = Image.set_frame(img=self.image, package_uID=self.uID, redis_db=self.redis_db)
+        self.detection = self.facemask_inference(img)
         packageModel = build_response_detector(context=self)
         return Response(model=packageModel, bootstrap=self.bootstrap).response()
 
