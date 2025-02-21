@@ -11,17 +11,16 @@ from sdks.novavision.src.base.capsule import Capsule
 from sdks.novavision.src.base.response import Response
 from sdks.novavision.src.base.model import BoundingBox
 from sdks.novavision.src.helper.executor import Executor
-from sdks.novavision.src.base.model import Image as ImageModel
 from capsules.Yolov5.src.classes.yolov5_detect import Yolov5Detect
 from capsules.FaceMaskDetection.src.utils.utils import load_models
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
-from capsules.FaceMaskDetection.src.models.PackageModel import PackageModel,Detection
 from capsules.FaceMaskDetection.src.utils.response import build_response_detector
+from capsules.FaceMaskDetection.src.models.PackageModel import PackageModel, Detection
 
 
 class FaceMaskDetection(Capsule):
     def __init__(self, request, bootstrap):
-        super().__init__(request)
+        super().__init__(request, bootstrap)
         self.request.model = PackageModel(**(self.request.data))
         self.select_device = bootstrap["device"]
         self.initialize_request_data(request=request, bootstrap=bootstrap)
@@ -29,20 +28,20 @@ class FaceMaskDetection(Capsule):
         self.images = self.request.get_param("inputImage")
         self.conf_thres = self.request.get_param("ConfidentThreshold")
         self.iou_thres = self.request.get_param("IOUThreshold")
-        self.load_parameters(bootstrap)
+        self.load_parameters()
 
-    def load_parameters(self, bootstrap):
+    def load_parameters(self):
         self.weight_name = self.request.get_param("Weights")
         self.weight_path = "/storage/" + self.weight_name
 
         if self.device == "GPU" and self.select_device.type == 'cuda:0':
             self.half = self.request.get_param("Half")
             if self.half:
-                self.weight = bootstrap["ModelGPUHalf"][self.weight_name]
+                self.weight = self.bootstrap["ModelGPUHalf"][self.weight_name]
             else:
-                self.weight = bootstrap["ModelGPU"][self.weight_name]
+                self.weight = self.bootstrap["ModelGPU"][self.weight_name]
         else:
-            self.weight = bootstrap["ModelCPU"][self.weight_name]
+            self.weight = self.bootstrap["ModelCPU"][self.weight_name]
 
     @staticmethod
     def bootstrap() -> dict:
@@ -51,18 +50,22 @@ class FaceMaskDetection(Capsule):
 
     def infer(self, img):
         if self.device == "GPU" and self.select_device.type == 'cuda:0':
-            yolo_v5 = Yolov5Detect(weights=self.weight_path,
-                                   source=None,
-                                   device=str(self.select_device),
-                                   conf_thres=self.conf_thres,
-                                   iou_thres=self.iou_thres,
-                                   half=self.half)
+            yolo_v5 = Yolov5Detect(
+                weights=self.weight_path,
+                source=None,
+                device=str(self.select_device),
+                conf_thres=self.conf_thres,
+                iou_thres=self.iou_thres,
+                half=self.half
+            )
         else:
-            yolo_v5 = Yolov5Detect(weights=self.weight_path,
-                                   source=None,
-                                   device=str(select_device('cpu')),
-                                   conf_thres=float(self.conf_thres),
-                                   iou_thres=float(self.iou_thres))
+            yolo_v5 = Yolov5Detect(
+                weights=self.weight_path,
+                source=None,
+                device=str(select_device('cpu')),
+                conf_thres=float(self.conf_thres),
+                iou_thres=float(self.iou_thres)
+            )
 
         yolo_v5.load_weights(self)
         yolo_v5.source = img
@@ -95,7 +98,7 @@ class FaceMaskDetection(Capsule):
         return output_detection_list
 
     def run(self):
-        img = Image.get_frame(img=self.images,redis_db=self.redis_db)
+        img = Image.get_frame(img=self.images, redis_db=self.redis_db)
         if not img: return None
         self.detection = self.facemask_inference(img)
         packageModel = build_response_detector(context=self)
