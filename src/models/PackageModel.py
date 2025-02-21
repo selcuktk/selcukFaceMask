@@ -20,6 +20,7 @@ class InputImage(Input):
     class Config:
         title = "Images"
 
+
 class Detection(Detection):
     imgUID: str
 
