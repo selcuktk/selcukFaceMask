@@ -1,13 +1,13 @@
+
 from pydantic import Field, validator
-from typing import List, Optional, Union, Any, Dict, Literal
-from sdks.novavision.src.base.model import Detection, Package, Param, Inputs, Configs, Outputs, Response, \
-    Request, Output, Input, Config, Image
+from typing import List, Optional, Union, Literal
+from sdks.novavision.src.base.model import Detection, Package, Inputs, Configs, Outputs, Response, Request, Output, Input, Config, Image
 
 
 class InputImage(Input):
     name: Literal["inputImage"] = "inputImage"
     value: Union[List[Image],Image]
-    type = "object"
+    type: str = "object"
 
     @validator("type", pre=True, always=True)
     def set_type_based_on_value(cls, value, values):
@@ -19,6 +19,7 @@ class InputImage(Input):
 
     class Config:
         title = "Images"
+
 
 class Detection(Detection):
     imgUID: str
@@ -166,7 +167,7 @@ class FaceMaskRequest(Request):
     configs: FaceMaskConfigs
 
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "target": "configs"
         }
 
@@ -183,7 +184,7 @@ class FaceMaskExecutor(Config):
 
     class Config:
         title = "Face Mask"
-        schema_extra = {
+        json_schema_extra = {
             "target": {
                 "value": 0
             }
@@ -198,7 +199,7 @@ class ConfigExecutor(Config):
 
     class Config:
         title = "Task"
-        schema_extra = {
+        json_schema_extra = {
             "target": "value"
         }
 
@@ -211,4 +212,3 @@ class PackageModel(Package):
     configs: PackageConfigs
     type: Literal["capsule"] = "capsule"
     name: Literal["FaceMaskDetection"] = "FaceMaskDetection"
-    uID = "1331112"
