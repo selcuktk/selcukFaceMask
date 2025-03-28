@@ -99,10 +99,10 @@ class FaceMaskDetection(Capsule):
 
     def run(self):
         img = Image.get_frame(img=self.images, redis_db=self.redis_db)
-        if not img: return None
+        if not img: return Response(context=self).response()
         self.detection = self.facemask_inference(img)
         packageModel = build_response_detector(context=self)
-        return Response(model=packageModel, bootstrap=self.bootstrap).response()
+        return Response(context=self, model=packageModel).response()
 
 
 if "__main__" == __name__:
