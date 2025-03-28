@@ -8,7 +8,7 @@ setuptools.setup(
     description="Package",
     url='https://github.com/novavision-ai/package',
     license='MIT',
-    install_requires=['sdk', 'opencv-python-headless', 'cap-yolov5 @ git+https://github.com/novavision-ai/cap-yolov5.git@develop-alfa'],
+    install_requires=['sdk', 'opencv-python-headless', 'cap-yolov5 @ git+https://github.com/novavision-ai/cap-yolov5.git@develop-dev'],
 
     classifiers=[
         "Programming Language :: Python :: 3",
