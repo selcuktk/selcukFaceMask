@@ -13,7 +13,7 @@ from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
 
 logger = LoggerManager()
 application = Application()
-vehicle_weight_url = "https://drive.google.com/file/d/165MpEtG5qAwk7h0DE4K4tzAXAUoZ8RuI/view?usp=sharing"
+weight_url = "https://drive.google.com/file/d/165MpEtG5qAwk7h0DE4K4tzAXAUoZ8RuI/view?usp=sharing"
 
 
 def download_weights(url, weight_name):
@@ -27,7 +27,7 @@ def download_weights(url, weight_name):
 def load_models(config):
     models = {}
     weight = application.get_param(config=config, name="Weights")
-    weight_path = download_weights(url=vehicle_weight_url, weight_name=weight)
+    weight_path = download_weights(url=weight_url, weight_name=weight)
     config_device = application.get_param(config=config, name="ConfigDevice")
     device = select_device('cuda:0' if config_device == "GPU" and torch.cuda.is_available() else 'cpu')
 
