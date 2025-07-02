@@ -1,51 +1,44 @@
-import sys
+
 import os
+import sys
 import torch
 
 sys.path.append('/opt/project/capsules/Yolov5/src/lib/yolov5')
 
+from sdks.novavision.src.base.download import Download
+from sdks.novavision.src.base.logger import LoggerManager
+from sdks.novavision.src.base.application import Application
 from capsules.Yolov5.src.lib.yolov5.models.common import DetectMultiBackend
 from capsules.Yolov5.src.lib.yolov5.utils.torch_utils import select_device
-from sdks.novavision.src.base.application import Application
-from sdks.novavision.src.base.download import Download
 
-weight_mask_path = '/storage/FaceMaskWeights-yolov5m.pt'
-drive_mask_path = "https://drive.google.com/file/d/165MpEtG5qAwk7h0DE4K4tzAXAUoZ8RuI/view?usp=sharing"
-output_directory_mask = '/storage/'
+logger = LoggerManager()
+application = Application()
+weight_url = "https://drive.google.com/file/d/165MpEtG5qAwk7h0DE4K4tzAXAUoZ8RuI/view?usp=sharing"
 
 
-def load_models():
-    model = {}
+def download_weights(url, weight_name):
+    if not os.path.exists(f"/storage/{weight_name}"):
+        if Download.download_from_drive(url, f"/storage/{weight_name}") is None:
+            logger.error(f"FaceMaskDetection - Model ({weight_name}) download failed!!")
+
+    weight_path = f"/storage/{weight_name}"
+    return weight_path
+
+def load_models(config):
     models = {}
-    application = Application()
+    weight = application.get_param(config=config, name="Weights")
+    weight_path = download_weights(url=weight_url, weight_name=weight)
+    config_device = application.get_param(config=config, name="ConfigDevice")
+    device = select_device('cuda:0' if config_device == "GPU" and torch.cuda.is_available() else 'cpu')
 
-    device = select_device('cuda:0' if torch.cuda.is_available() else 'cpu')
-    models['device'] = device
-
-    app_param_task = application.get_app_param(package_name="FaceMaskDetection", param_name="ConfigExecutor")
-
-    for i in app_param_task:
-        key = str(list(i.keys())[0])
-        weights = i[key]['configs']['configWeights']['value']['value']
-        config_device = i[key]['configs']['configDevice']['value']['value']
-
-        if weights == "FaceMaskWeights-yolov5m.pt":
-            if not os.path.exists(weight_mask_path):
-                if Download.download_from_drive(drive_mask_path, output_directory_mask) is not None:
-                    print(f"{'FaceMaskWeights-yolov5m.pt'} model download failed")
-
-            weight_path = f"/storage/{weights}"
-
-        if config_device == "GPU" and device.type == 'cuda:0':
-            half = i[key]['configs']['configDevice']['value']['configHalf']['value']['value']
-            if half:
-                model[weights] = DetectMultiBackend(weight_path, device=device, fp16=True)
-                models['ModelGPUHalf'] = model
-            else:
-                model[weights] = DetectMultiBackend(weight_path, device=device, fp16=False)
-                models['ModelGPU'] = model
+    if config_device == "GPU" and torch.cuda.is_available():
+        if application.get_param(config=config, name="Half"):
+            model = DetectMultiBackend(weight_path, device=device, fp16=True)
         else:
-            model[weights] = DetectMultiBackend(weight_path, device=select_device('cpu'), fp16=False)
-            models['ModelCPU'] = model
+            model = DetectMultiBackend(weight_path, device=device, fp16=False)
+    else:
+        model = DetectMultiBackend(weight_path, device=device, fp16=False)
 
+    models["model"] = model
+    models["device"] = device
     return models

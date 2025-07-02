@@ -18,7 +18,7 @@ class InputImage(Input):
             return "list"
 
     class Config:
-        title = "Images"
+        title = "Image"
 
 
 class Detection(Detection):
